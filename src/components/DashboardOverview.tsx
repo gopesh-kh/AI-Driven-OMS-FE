@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowUpRight, X } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, X } from 'lucide-react'
 import { barY, defineChart, group } from '@tanstack/charts'
 import { scaleBand } from '@tanstack/charts/scales/band'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
@@ -183,9 +183,10 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
             <button
               type="button"
               onClick={() => onNavigate(OPERATION_TITLES.approvalQueue)}
-              className="font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
             >
-              {DASHBOARD_COPY.viewAlerts}
+              <span>{DASHBOARD_COPY.viewAlerts}</span>
+              <ArrowRight className="size-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -401,12 +402,16 @@ function KpiCell({
         <p className="mt-1.5 font-bold text-2xl tracking-tight">{value}</p>
         <p
           className={cn(
-            'mt-1 truncate font-medium text-xs',
+            'mt-1 flex items-center gap-1 truncate font-medium text-xs',
             positive ? 'text-success' : 'text-destructive',
           )}
         >
-          {positive ? '↗ ' : '↘ '}
-          {trend}
+          {positive ? (
+            <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <ArrowDownRight className="size-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span className="truncate">{trend}</span>
         </p>
       </div>
       <Sparkline positive={positive} />

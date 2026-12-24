@@ -12,7 +12,7 @@ export const DASHBOARD_COPY = {
   alertBannerTitle: (count: number) =>
     `${count} Active alert${count === 1 ? '' : 's'} require your attention`,
   alertBannerBody: 'Review pending approval decisions and purchase orders awaiting action.',
-  viewAlerts: 'View Alerts →',
+  viewAlerts: 'View Alerts',
   dismissAlert: 'Dismiss alert banner',
   collapseSidebar: 'Toggle sidebar',
   kpiOnHand: 'On-hand Units',

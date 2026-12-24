@@ -1,11 +1,25 @@
-import { configureStore } from '@reduxjs/toolkit'
+import { combineSlices, configureStore } from '@reduxjs/toolkit'
+import { setupListeners } from '@reduxjs/toolkit/query'
 import { inventoryApi } from '../services/api'
+import { authSlice } from './slices/authSlice'
 
-export const store = configureStore({
-  reducer: { [inventoryApi.reducerPath]: inventoryApi.reducer },
-  middleware: (defaults) => defaults().concat(inventoryApi.middleware),
-  devTools: false,
-})
+const rootReducer = combineSlices(authSlice, inventoryApi)
 
-export type RootState = ReturnType<typeof store.getState>
-export type AppDispatch = typeof store.dispatch
+export type RootState = ReturnType<typeof rootReducer>
+
+export function makeStore(preloadedState?: Partial<RootState>) {
+  const configuredStore = configureStore({
+    reducer: rootReducer,
+    preloadedState,
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(inventoryApi.middleware),
+    devTools: import.meta.env.DEV,
+  })
+
+  setupListeners(configuredStore.dispatch)
+  return configuredStore
+}
+
+export const store = makeStore()
+
+export type AppStore = typeof store
+export type AppDispatch = AppStore['dispatch']

@@ -69,6 +69,21 @@ export const API_PATHS = {
 export const API_TAGS = {
   sites: 'Sites',
   users: 'Users',
+  catalog: 'Catalog',
+  balances: 'Balances',
+  suppliers: 'Suppliers',
+  purchaseOrders: 'PurchaseOrders',
+  approvals: 'Approvals',
 } as const
+
+export const ALL_API_TAGS = [
+  API_TAGS.sites,
+  API_TAGS.users,
+  API_TAGS.catalog,
+  API_TAGS.balances,
+  API_TAGS.suppliers,
+  API_TAGS.purchaseOrders,
+  API_TAGS.approvals,
+] as const
 
 export type HttpMethod = (typeof HTTP_METHODS)[keyof typeof HTTP_METHODS]

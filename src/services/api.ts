@@ -1,5 +1,13 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
-import { API_HEADERS, API_PATHS, API_TAGS, HTTP_METHODS, type HttpMethod } from '../constants/api'
+import {
+  ALL_API_TAGS,
+  API_HEADERS,
+  API_PATHS,
+  API_TAGS,
+  HTTP_METHODS,
+  type HttpMethod,
+} from '../constants/api'
+import { type AuthState } from '../redux/slices/authSlice'
 
 export interface CommandRequest {
   path: string
@@ -88,27 +96,51 @@ export interface AiAskResponse {
   insights: AiInsightItem[]
 }
 
-let accessToken = ''
-
-export function authorize(token: string) {
-  accessToken = token
-}
-
 const baseQuery = fetchBaseQuery({
   baseUrl: API_PATHS.base,
   credentials: 'same-origin',
-  prepareHeaders(headers) {
-    if (accessToken) {
-      headers.set(API_HEADERS.authorization, `${API_HEADERS.bearerPrefix}${accessToken}`)
+  prepareHeaders(headers, { getState }) {
+    const state = getState() as { auth?: AuthState }
+    const token = state.auth?.accessToken ?? ''
+    if (token) {
+      headers.set(API_HEADERS.authorization, `${API_HEADERS.bearerPrefix}${token}`)
     }
 
     return headers
   },
 })
 
+function resolveInvalidatedTags(path: string) {
+  if (path.startsWith(API_PATHS.administrationSites)) {
+    return [API_TAGS.sites]
+  }
+  if (path.startsWith(API_PATHS.administrationUsers)) {
+    return [API_TAGS.users]
+  }
+  if (path.startsWith(API_PATHS.catalog)) {
+    return [API_TAGS.catalog]
+  }
+  if (path.startsWith(API_PATHS.inventory)) {
+    return [API_TAGS.balances]
+  }
+  if (path.startsWith(API_PATHS.suppliers)) {
+    return [API_TAGS.suppliers]
+  }
+  if (path.startsWith(API_PATHS.purchaseOrders)) {
+    return [API_TAGS.purchaseOrders, API_TAGS.balances]
+  }
+  if (path.startsWith(API_PATHS.rules)) {
+    return [API_TAGS.approvals]
+  }
+  return []
+}
+
 export const inventoryApi = createApi({
+  reducerPath: 'inventoryApi',
   baseQuery,
-  tagTypes: [API_TAGS.sites, API_TAGS.users],
+  tagTypes: [...ALL_API_TAGS],
+  refetchOnFocus: true,
+  refetchOnReconnect: true,
   endpoints: (build) => ({
     sites: build.query<SiteSummary[], void>({
       query: () => API_PATHS.administrationSites,
@@ -116,18 +148,23 @@ export const inventoryApi = createApi({
     }),
     catalog: build.query<CatalogItem[], void>({
       query: () => API_PATHS.catalog,
+      providesTags: [API_TAGS.catalog],
     }),
     balances: build.query<InventoryBalanceRow[], void>({
       query: () => API_PATHS.inventory,
+      providesTags: [API_TAGS.balances],
     }),
     suppliers: build.query<SupplierSummary[], void>({
       query: () => API_PATHS.suppliers,
+      providesTags: [API_TAGS.suppliers],
     }),
     purchaseOrders: build.query<PurchaseOrderRow[], void>({
       query: () => API_PATHS.purchaseOrders,
+      providesTags: [API_TAGS.purchaseOrders],
     }),
     approvals: build.query<ApprovalRow[], void>({
       query: () => API_PATHS.rulesApprovals,
+      providesTags: [API_TAGS.approvals],
     }),
     users: build.query<UserSummary[], void>({
       query: () => API_PATHS.administrationUsers,
@@ -143,16 +180,20 @@ export const inventoryApi = createApi({
           return []
         }
 
-        if (command.path.startsWith(API_PATHS.administrationSites)) {
-          return [API_TAGS.sites]
-        }
-
-        if (command.path.startsWith(API_PATHS.administrationUsers)) {
-          return [API_TAGS.users]
-        }
-
-        return []
+        return resolveInvalidatedTags(command.path)
       },
     }),
   }),
 })
+
+export const {
+  useSitesQuery,
+  useCatalogQuery,
+  useBalancesQuery,
+  useSuppliersQuery,
+  usePurchaseOrdersQuery,
+  useApprovalsQuery,
+  useUsersQuery,
+  useAskAiMutation,
+  useExecuteMutation,
+} = inventoryApi

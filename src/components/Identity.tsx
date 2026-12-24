@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { auth, type Session } from '../services/session'
-import { authorize, inventoryApi } from '../services/api'
-import { store } from '../redux/store'
+import { inventoryApi } from '../services/api'
+import { useAppDispatch } from '../redux/hooks'
+import { clearAuth, setAccessToken } from '../redux/slices/authSlice'
 import { toast } from '../services/toast'
 import { COPY, FIELD_NAMES } from '../constants/copy'
 import { VALIDATION_MESSAGES } from '../constants/validation'
@@ -50,6 +51,7 @@ function collectErrors(mode: AuthMode, form: FormData): FieldErrors {
 }
 
 export function Identity() {
+  const dispatch = useAppDispatch()
   const [session, setSession] = useState<Session | null>(null)
   const [busy, setBusy] = useState(true)
   const [mode, setMode] = useState<AuthMode>(AUTH_MODES.login)
@@ -59,11 +61,18 @@ export function Identity() {
   const [resetEmail, setResetEmail] = useState('')
   const [prefilledToken, setPrefilledToken] = useState('')
 
-  function applySession(value: Session | null) {
-    authorize(value?.accessToken ?? '')
-    store.dispatch(inventoryApi.util.resetApiState())
-    setSession(value)
-  }
+  const applySession = useCallback(
+    (value: Session | null) => {
+      if (value?.accessToken) {
+        dispatch(setAccessToken(value.accessToken))
+      } else {
+        dispatch(clearAuth())
+      }
+      dispatch(inventoryApi.util.resetApiState())
+      setSession(value)
+    },
+    [dispatch],
+  )
 
   function clearFieldError(field: string) {
     setFieldErrors((previous) => {
@@ -90,7 +99,7 @@ export function Identity() {
       .then(applySession)
       .catch(() => applySession(null))
       .finally(() => setBusy(false))
-  }, [])
+  }, [applySession])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

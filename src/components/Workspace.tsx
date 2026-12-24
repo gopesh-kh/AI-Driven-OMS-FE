@@ -23,12 +23,13 @@ import {
 } from 'lucide-react'
 import { type Session } from '../services/session'
 import { inventoryApi, type ApprovalRow, type PurchaseOrderRow } from '../services/api'
+import { useAppDispatch } from '../redux/hooks'
 import { toast } from '../services/toast'
 import { actions, type Operation } from '../services/operations'
 import { COPY, FIELD_NAMES, FIELD_TYPES, formatLabel, OPERATION_TITLES } from '../constants/copy'
 import { A11Y_COPY, PAGE_DESCRIPTIONS } from '../constants/accessibility'
 import { DASHBOARD_COPY } from '../constants/dashboard'
-import { API_PATHS, HTTP_METHODS } from '../constants/api'
+import { ALL_API_TAGS, API_PATHS, HTTP_METHODS } from '../constants/api'
 import { ROLES, type AccessRole } from '../constants/roles'
 import { buildTaskPath, ROUTES } from '../constants/routes'
 import { DISPLAY_TOKENS, formatOrderCode, RECORD_STATUS } from '../constants/status'
@@ -202,6 +203,7 @@ function getFriendlyFieldLabel(operationTitle: string, key: string): string {
 }
 
 export function Workspace({ session, onLogout }: { session: Session; onLogout?: () => void }) {
+  const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -235,7 +237,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
   }
 
   const handleSync = () => {
-    void inventoryApi.util.invalidateTags([])
+    dispatch(inventoryApi.util.invalidateTags([...ALL_API_TAGS]))
     toast.info(DASHBOARD_COPY.syncButton)
   }
 

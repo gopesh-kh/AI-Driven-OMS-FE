@@ -19,10 +19,13 @@ export const API_HEADERS = {
   bearerPrefix: 'Bearer ',
 } as const
 
+export const API_VERSION = 'v1'
+export const API_BASE = `/api/${API_VERSION}/`
+
 export const API_PATHS = {
-  base: '/api/v1/',
-  health: '/api/v1/health',
-  authRoot: '/api/v1/auth/',
+  base: API_BASE,
+  health: `${API_BASE}health`,
+  authRoot: `${API_BASE}auth/`,
   authLogin: 'login',
   authRegister: 'register',
   authForgotPassword: 'forgot-password',

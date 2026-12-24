@@ -86,4 +86,16 @@ export const ALL_API_TAGS = [
   API_TAGS.approvals,
 ] as const
 
+export const PAGINATION_HEADERS = {
+  totalCount: 'x-total-count',
+  page: 'x-page',
+  pageSize: 'x-page-size',
+  totalPages: 'x-total-pages',
+} as const
+
+export const PAGINATION_DEFAULTS = {
+  page: 1,
+  pageSize: 200,
+} as const
+
 export type HttpMethod = (typeof HTTP_METHODS)[keyof typeof HTTP_METHODS]

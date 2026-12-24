@@ -5,6 +5,8 @@ import {
   API_PATHS,
   API_TAGS,
   HTTP_METHODS,
+  PAGINATION_DEFAULTS,
+  PAGINATION_HEADERS,
   type HttpMethod,
 } from '../constants/api'
 import { type AuthState } from '../redux/slices/authSlice'
@@ -13,6 +15,47 @@ export interface CommandRequest {
   path: string
   method: HttpMethod
   body?: unknown
+}
+
+export interface PageParams {
+  page?: number
+  pageSize?: number
+}
+
+export interface PaginationMeta {
+  totalCount: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
+export function buildPageQuery(params?: PageParams): string {
+  const page = Math.max(1, params?.page ?? PAGINATION_DEFAULTS.page)
+  const pageSize = Math.min(200, Math.max(1, params?.pageSize ?? PAGINATION_DEFAULTS.pageSize))
+  return `?page=${page}&pageSize=${pageSize}`
+}
+
+export function extractPaginationMeta(headers?: Headers): PaginationMeta | null {
+  if (!headers) {
+    return null
+  }
+
+  const totalCount = Number(headers.get(PAGINATION_HEADERS.totalCount))
+  const page = Number(headers.get(PAGINATION_HEADERS.page))
+  const pageSize = Number(headers.get(PAGINATION_HEADERS.pageSize))
+  const totalPages = Number(headers.get(PAGINATION_HEADERS.totalPages))
+
+  if (
+    !Number.isFinite(totalCount) ||
+    !Number.isFinite(page) ||
+    !Number.isFinite(pageSize) ||
+    !Number.isFinite(totalPages) ||
+    pageSize <= 0
+  ) {
+    return null
+  }
+
+  return { totalCount, page, pageSize, totalPages }
 }
 
 export interface SiteSummary {
@@ -142,32 +185,32 @@ export const inventoryApi = createApi({
   refetchOnFocus: true,
   refetchOnReconnect: true,
   endpoints: (build) => ({
-    sites: build.query<SiteSummary[], void>({
-      query: () => API_PATHS.administrationSites,
+    sites: build.query<SiteSummary[], PageParams | void>({
+      query: (params) => `${API_PATHS.administrationSites}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.sites],
     }),
-    catalog: build.query<CatalogItem[], void>({
-      query: () => API_PATHS.catalog,
+    catalog: build.query<CatalogItem[], PageParams | void>({
+      query: (params) => `${API_PATHS.catalog}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.catalog],
     }),
-    balances: build.query<InventoryBalanceRow[], void>({
-      query: () => API_PATHS.inventory,
+    balances: build.query<InventoryBalanceRow[], PageParams | void>({
+      query: (params) => `${API_PATHS.inventory}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.balances],
     }),
-    suppliers: build.query<SupplierSummary[], void>({
-      query: () => API_PATHS.suppliers,
+    suppliers: build.query<SupplierSummary[], PageParams | void>({
+      query: (params) => `${API_PATHS.suppliers}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.suppliers],
     }),
-    purchaseOrders: build.query<PurchaseOrderRow[], void>({
-      query: () => API_PATHS.purchaseOrders,
+    purchaseOrders: build.query<PurchaseOrderRow[], PageParams | void>({
+      query: (params) => `${API_PATHS.purchaseOrders}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.purchaseOrders],
     }),
-    approvals: build.query<ApprovalRow[], void>({
-      query: () => API_PATHS.rulesApprovals,
+    approvals: build.query<ApprovalRow[], PageParams | void>({
+      query: (params) => `${API_PATHS.rulesApprovals}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.approvals],
     }),
-    users: build.query<UserSummary[], void>({
-      query: () => API_PATHS.administrationUsers,
+    users: build.query<UserSummary[], PageParams | void>({
+      query: (params) => `${API_PATHS.administrationUsers}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.users],
     }),
     askAi: build.mutation<AiAskResponse, { question: string }>({

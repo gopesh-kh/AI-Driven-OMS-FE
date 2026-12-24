@@ -78,6 +78,7 @@ const GUID_FIELDS = new Set<string>([
   FIELD_NAMES.warehouseId,
   FIELD_NAMES.parentId,
   FIELD_NAMES.reference,
+  FIELD_NAMES.supplierId,
 ])
 
 export function validateOperationFields(

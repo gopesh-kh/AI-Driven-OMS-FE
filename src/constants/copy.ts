@@ -70,6 +70,13 @@ export const OPERATION_TITLES = {
   newSupplier: 'New supplier',
   editSupplier: 'Edit supplier',
   addSupplierPrice: 'Add supplier price',
+  purchaseOrders: 'Purchase orders',
+  newPurchaseOrder: 'New purchase order',
+  submitPurchaseOrder: 'Submit purchase order',
+  approvePurchaseOrder: 'Approve purchase order',
+  sendPurchaseOrder: 'Send purchase order',
+  receivePurchaseOrder: 'Receive purchase order',
+  returnPurchaseOrder: 'Return to supplier',
 } as const
 
 export const FIELD_TYPES = {
@@ -118,6 +125,7 @@ export const FIELD_NAMES = {
   unitPrice: 'unitPrice',
   effectiveFrom: 'effectiveFrom',
   effectiveTo: 'effectiveTo',
+  supplierId: 'supplierId',
 } as const
 
 export const formatLabel = (key: string) =>

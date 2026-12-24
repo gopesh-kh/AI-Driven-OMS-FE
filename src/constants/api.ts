@@ -51,6 +51,12 @@ export const API_PATHS = {
   suppliers: 'suppliers',
   supplierById: 'suppliers/:id',
   supplierPrices: 'suppliers/:id/prices',
+  purchaseOrders: 'purchase-orders',
+  purchaseOrderSubmit: 'purchase-orders/:id/submit',
+  purchaseOrderApprove: 'purchase-orders/:id/approve',
+  purchaseOrderSend: 'purchase-orders/:id/send',
+  purchaseOrderReceive: 'purchase-orders/:id/receive',
+  purchaseOrderReturn: 'purchase-orders/:id/return',
 } as const
 
 export const API_TAGS = {

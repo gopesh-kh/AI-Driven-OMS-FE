@@ -260,4 +260,74 @@ export const actions: Operation[] = [
     },
     roles: [ROLES.procurementOfficer],
   },
+  {
+    title: OPERATION_TITLES.purchaseOrders,
+    method: HTTP_METHODS.get,
+    path: API_PATHS.purchaseOrders,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.newPurchaseOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.purchaseOrders,
+    fields: {
+      [FIELD_NAMES.supplierId]: FIELD_TYPES.text,
+      [FIELD_NAMES.siteId]: FIELD_TYPES.site,
+      [FIELD_NAMES.productId]: FIELD_TYPES.text,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.unitPrice]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.procurementOfficer],
+  },
+  {
+    title: OPERATION_TITLES.submitPurchaseOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.purchaseOrderSubmit,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.procurementOfficer],
+  },
+  {
+    title: OPERATION_TITLES.approvePurchaseOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.purchaseOrderApprove,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+    },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.sendPurchaseOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.purchaseOrderSend,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.procurementOfficer],
+  },
+  {
+    title: OPERATION_TITLES.receivePurchaseOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.purchaseOrderReceive,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.returnPurchaseOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.purchaseOrderReturn,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.warehouseManager, ROLES.procurementOfficer],
+  },
 ]

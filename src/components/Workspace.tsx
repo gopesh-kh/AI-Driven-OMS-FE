@@ -49,6 +49,7 @@ import { validateOperationFields, type FieldErrors } from '../helpers/validation
 import { cn } from '../helpers/styles'
 import { DashboardOverview } from './DashboardOverview'
 import { AiAssistant } from './AiAssistant'
+import { AiAssistantBubble } from './AiAssistantBubble'
 import { BrandLogo } from './BrandLogo'
 import { RefreshButton } from './RefreshButton'
 import { ThemeSwitch } from './ThemeSwitch'
@@ -240,7 +241,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
 
   const sidebarContent = (
     <>
-      <div className="flex items-center justify-between px-4 py-4">
+      <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
         <BrandLogo />
         <button
           type="button"
@@ -252,7 +253,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
         </button>
       </div>
 
-      <div className="px-3 pb-3">
+      <div className="shrink-0 px-3 pt-3 pb-3">
         <div className="relative">
           <Search
             className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-4 text-muted-foreground"
@@ -281,7 +282,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           }}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'mb-2 flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               isActive
                 ? 'border bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -290,25 +291,6 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
         >
           <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
           <span>{DASHBOARD_COPY.dashboardNav}</span>
-        </NavLink>
-
-        <NavLink
-          to={ROUTES.assistant}
-          onClick={() => {
-            setExpandedGroup(null)
-            setMobileMenuOpen(false)
-          }}
-          className={({ isActive }) =>
-            cn(
-              'mb-2 flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              isActive
-                ? 'border bg-primary-soft text-primary shadow-xs'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-            )
-          }
-        >
-          <Sparkles className="size-4 shrink-0" aria-hidden="true" />
-          <span>{OPERATION_TITLES.aiAssistant}</span>
         </NavLink>
 
         {NAV_GROUPS.map((group) => {
@@ -397,7 +379,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
       </nav>
 
       {/* User profile footer */}
-      <div className="border-t p-3">
+      <div className="shrink-0 border-t p-3">
         <div className="flex items-center justify-between gap-2 rounded-xl border bg-card p-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div
@@ -427,7 +409,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
   )
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex h-screen overflow-hidden bg-background">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground focus:text-sm"
@@ -436,7 +418,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
       </a>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar md:flex">
+      <aside className="hidden h-full w-64 shrink-0 flex-col overflow-hidden border-r bg-sidebar md:flex">
         {sidebarContent}
       </aside>
 
@@ -447,15 +429,15 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
             className="fixed inset-0 bg-foreground/30 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r bg-sidebar shadow-xl">
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-hidden border-r bg-sidebar shadow-xl">
             {sidebarContent}
           </aside>
         </div>
       )}
 
       {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-card/90 px-4 py-3 backdrop-blur sm:px-5">
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
           <div className="flex items-center gap-2.5">
             <Button
               variant="outline"
@@ -501,25 +483,28 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           </div>
         </header>
 
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-5"
-        >
-          <Routes>
-            <Route
-              path={ROUTES.home}
-              element={<DashboardOverview onNavigate={navigateToTitle} />}
-            />
-            <Route path={ROUTES.assistant} element={<AiAssistant />} />
-            <Route path={ROUTES.task} element={<Task available={available} session={session} />} />
-            <Route
-              path={ROUTES.wildcard}
-              element={<DashboardOverview onNavigate={navigateToTitle} />}
-            />
-          </Routes>
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
+          <div className="mx-auto w-full max-w-7xl p-4 pb-24 sm:p-5 sm:pb-24">
+            <Routes>
+              <Route
+                path={ROUTES.home}
+                element={<DashboardOverview onNavigate={navigateToTitle} />}
+              />
+              <Route path={ROUTES.assistant} element={<AiAssistant />} />
+              <Route
+                path={ROUTES.task}
+                element={<Task available={available} session={session} />}
+              />
+              <Route
+                path={ROUTES.wildcard}
+                element={<DashboardOverview onNavigate={navigateToTitle} />}
+              />
+            </Routes>
+          </div>
         </main>
       </div>
+
+      <AiAssistantBubble />
     </div>
   )
 }

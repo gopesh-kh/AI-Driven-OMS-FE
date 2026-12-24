@@ -9,7 +9,11 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { StatusBadge } from './ui/status-badge'
 
-export function AiAssistant() {
+export interface AiAssistantProps {
+  compact?: boolean
+}
+
+export function AiAssistant({ compact = false }: AiAssistantProps) {
   const [askAi, { isLoading }] = inventoryApi.useAskAiMutation()
   const [response, setResponse] = useState<AiAskResponse | null>(null)
 
@@ -38,23 +42,33 @@ export function AiAssistant() {
   })
 
   return (
-    <div className="grid gap-5">
-      <Card>
-        <CardHeader className="border-b">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
-                <Sparkles className="size-4" aria-hidden="true" />
+    <div className="grid gap-4">
+      <Card className={compact ? 'border-0 bg-transparent shadow-none' : undefined}>
+        {!compact && (
+          <CardHeader className="border-b">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <Sparkles className="size-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <CardTitle>{AI_COPY.title}</CardTitle>
+                  <CardDescription>{AI_COPY.description}</CardDescription>
+                </div>
               </div>
-              <div>
-                <CardTitle>{AI_COPY.title}</CardTitle>
-                <CardDescription>{AI_COPY.description}</CardDescription>
-              </div>
+              <StatusBadge variant="primary">{AI_COPY.engineBadge}</StatusBadge>
             </div>
-            <StatusBadge variant="primary">{AI_COPY.engineBadge}</StatusBadge>
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-4 pt-5">
+          </CardHeader>
+        )}
+        <CardContent className={compact ? 'grid gap-3 p-0' : 'grid gap-4 pt-5'}>
+          {compact && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-muted-foreground text-xs">{AI_COPY.description}</p>
+              <StatusBadge variant="primary" className="shrink-0">
+                {AI_COPY.engineBadge}
+              </StatusBadge>
+            </div>
+          )}
           <form
             noValidate
             onSubmit={(event) => {
@@ -111,7 +125,9 @@ export function AiAssistant() {
           <CardContent className="grid gap-4 pt-4">
             <p className="text-sm leading-relaxed">{response.answer}</p>
             {response.insights.length > 0 && (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div
+                className={compact ? 'grid gap-2.5' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}
+              >
                 {response.insights.map((item) => (
                   <div key={item.label} className="rounded-xl border bg-muted/30 p-3.5">
                     <p className="text-muted-foreground text-xs">{item.label}</p>

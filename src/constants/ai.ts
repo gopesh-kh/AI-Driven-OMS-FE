@@ -12,6 +12,8 @@ export const AI_COPY = {
   sourceLabel: 'Source',
   shortQuestionWarning: 'Enter a short question about your inventory.',
   requestError: 'Unable to reach the AI assistant right now.',
+  openBubbleLabel: 'Open AI Assistant',
+  closeBubbleLabel: 'Close AI Assistant',
 } as const
 
 export const AI_SUGGESTED_QUESTIONS = [

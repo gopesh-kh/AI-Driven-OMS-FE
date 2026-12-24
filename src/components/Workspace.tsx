@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom
 import {
   Bell,
   Boxes,
+  Check,
   ChevronDown,
   ChevronRight,
   LayoutDashboard,
@@ -12,6 +13,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
@@ -21,13 +23,13 @@ import {
   X,
 } from 'lucide-react'
 import { type Session } from '../services/session'
-import { inventoryApi } from '../services/api'
+import { inventoryApi, type ApprovalRow, type PurchaseOrderRow } from '../services/api'
 import { toast } from '../services/toast'
 import { actions, type Operation } from '../services/operations'
 import { COPY, FIELD_NAMES, FIELD_TYPES, formatLabel, OPERATION_TITLES } from '../constants/copy'
 import { A11Y_COPY, PAGE_DESCRIPTIONS } from '../constants/accessibility'
 import { DASHBOARD_COPY } from '../constants/dashboard'
-import { HTTP_METHODS } from '../constants/api'
+import { API_PATHS, HTTP_METHODS } from '../constants/api'
 import { ROLES, type AccessRole } from '../constants/roles'
 import { buildTaskPath, ROUTES } from '../constants/routes'
 import { VALIDATION_MESSAGES } from '../constants/validation'
@@ -174,6 +176,41 @@ function getStatusPillClasses(status: string) {
     default:
       return 'bg-muted text-muted-foreground border-border'
   }
+}
+
+function getFriendlyFieldLabel(operationTitle: string, key: string): string {
+  if (key === FIELD_NAMES.parentId) return 'Parent warehouse or zone (optional)'
+  if (key === FIELD_NAMES.productId) return 'Product'
+  if (key === FIELD_NAMES.supplierId) return 'Supplier'
+  if (key === FIELD_NAMES.siteId) return 'Location / Bin'
+  if (key === FIELD_NAMES.warehouseId) return 'Warehouse'
+  if (key === FIELD_NAMES.sourceSiteId) return 'From location'
+  if (key === FIELD_NAMES.destinationSiteId) return 'To location'
+  if (key === FIELD_NAMES.reference || key === FIELD_NAMES.referenceId) {
+    return 'Request reference (click Generate ID)'
+  }
+  if (key === FIELD_NAMES.id) {
+    if (operationTitle === OPERATION_TITLES.archiveSite) return 'Location to archive'
+    if (operationTitle === OPERATION_TITLES.changeAccess) return 'User account'
+    if (operationTitle === OPERATION_TITLES.editProduct) return 'Product to edit'
+    if (
+      operationTitle === OPERATION_TITLES.editSupplier ||
+      operationTitle === OPERATION_TITLES.addSupplierPrice
+    ) {
+      return 'Supplier'
+    }
+    if (operationTitle === OPERATION_TITLES.decideApproval) return 'Pending approval request'
+    if (
+      operationTitle === OPERATION_TITLES.submitPurchaseOrder ||
+      operationTitle === OPERATION_TITLES.approvePurchaseOrder ||
+      operationTitle === OPERATION_TITLES.sendPurchaseOrder ||
+      operationTitle === OPERATION_TITLES.receivePurchaseOrder ||
+      operationTitle === OPERATION_TITLES.returnPurchaseOrder
+    ) {
+      return 'Purchase order'
+    }
+  }
+  return formatLabel(key)
 }
 
 export function Workspace({ session, onLogout }: { session: Session; onLogout?: () => void }) {
@@ -478,7 +515,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
               path={ROUTES.home}
               element={<DashboardOverview onNavigate={navigateToTitle} />}
             />
-            <Route path={ROUTES.task} element={<Task available={available} />} />
+            <Route path={ROUTES.task} element={<Task available={available} session={session} />} />
             <Route
               path={ROUTES.wildcard}
               element={<DashboardOverview onNavigate={navigateToTitle} />}
@@ -496,16 +533,284 @@ function TaskHeading({ available }: { available: Operation[] }) {
   return <>{operation?.title ?? DASHBOARD_COPY.overviewTitle}</>
 }
 
-function Task({ available }: { available: Operation[] }) {
+function Task({ available, session }: { available: Operation[]; session: Session }) {
   const { taskId } = useParams()
   const operation = available.find((action) => buildSlug(action.title) === taskId)
-  return operation ? <OperationForm key={taskId} operation={operation} /> : <p>{COPY.summary}</p>
+  if (!operation) return <p>{COPY.summary}</p>
+  if (operation.title === OPERATION_TITLES.approvalQueue) {
+    return <ApprovalQueueView isAdmin={session.role === ROLES.administrator} />
+  }
+  if (operation.title === OPERATION_TITLES.purchaseOrders) {
+    return <PurchaseOrdersView session={session} />
+  }
+  return <OperationForm key={taskId} operation={operation} session={session} />
 }
 
-function OperationForm({ operation }: { operation: Operation }) {
+function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
+  const { data: approvals = [], isLoading, refetch } = inventoryApi.useApprovalsQuery()
+  const [execute, { isLoading: isActing }] = inventoryApi.useExecuteMutation()
+
+  async function decide(item: ApprovalRow, approve: boolean) {
+    const result = await execute({
+      path: API_PATHS.rulesDecide.replace(':id', encodeURIComponent(item.id)),
+      method: HTTP_METHODS.post,
+      body: {
+        approve,
+        reason: approve ? 'Approved from queue' : 'Rejected from queue',
+        expectedRuleVersion: item.ruleVersion,
+      },
+    })
+    if ('error' in result) {
+      toast.error(COPY.failed)
+    } else {
+      toast.success(approve ? 'Request approved' : 'Request rejected')
+      void refetch()
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
+        <div className="space-y-1">
+          <CardTitle>{OPERATION_TITLES.approvalQueue}</CardTitle>
+          <CardDescription>{PAGE_DESCRIPTIONS[OPERATION_TITLES.approvalQueue]}</CardDescription>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isLoading}>
+          <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} />
+          <span>{DASHBOARD_COPY.syncButton}</span>
+        </Button>
+      </CardHeader>
+      <CardContent className="pt-5">
+        {approvals.length === 0 ? (
+          <p className="py-8 text-center text-muted-foreground text-sm">{COPY.empty}</p>
+        ) : (
+          <div className="grid gap-3">
+            {approvals.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-4 rounded-xl border bg-muted/20 p-4 sm:flex-row sm:items-center"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-sm">{formatLabel(item.ruleKind)}</span>
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
+                      v{item.ruleVersion}
+                    </span>
+                    <span
+                      className={cn(
+                        'inline-flex rounded-md border px-2 py-0.5 font-medium text-xs',
+                        getStatusPillClasses(item.status),
+                      )}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground text-sm">{item.reason}</p>
+                </div>
+                {isAdmin && item.status === 'Pending' && (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button size="sm" disabled={isActing} onClick={() => void decide(item, true)}>
+                      <Check className="size-3.5" />
+                      <span>Approve</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isActing}
+                      onClick={() => void decide(item, false)}
+                    >
+                      <X className="size-3.5" />
+                      <span>Reject</span>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function PurchaseOrdersView({ session }: { session: Session }) {
+  const { data: orders = [], isLoading, refetch } = inventoryApi.usePurchaseOrdersQuery()
   const { data: sites = [] } = inventoryApi.useSitesQuery()
   const { data: catalog = [] } = inventoryApi.useCatalogQuery()
   const { data: suppliers = [] } = inventoryApi.useSuppliersQuery()
+  const [execute, { isLoading: isActing }] = inventoryApi.useExecuteMutation()
+
+  const siteById = new Map(sites.map((s) => [s.id, s.name]))
+  const productById = new Map(catalog.map((p) => [p.id, `${p.name} (${p.sku})`]))
+  const supplierById = new Map(suppliers.map((s) => [s.id, s.name]))
+
+  const isAdmin = session.role === ROLES.administrator
+  const isBuyer = session.role === ROLES.procurementOfficer
+
+  async function runAction(pathTemplate: string, orderId: string, label: string) {
+    const result = await execute({
+      path: pathTemplate.replace(':id', encodeURIComponent(orderId)),
+      method: HTTP_METHODS.post,
+    })
+    if ('error' in result) {
+      toast.error(COPY.failed)
+    } else {
+      toast.success(label)
+      void refetch()
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
+        <div className="space-y-1">
+          <CardTitle>{OPERATION_TITLES.purchaseOrders}</CardTitle>
+          <CardDescription>{PAGE_DESCRIPTIONS[OPERATION_TITLES.purchaseOrders]}</CardDescription>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isLoading}>
+          <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} />
+          <span>{DASHBOARD_COPY.syncButton}</span>
+        </Button>
+      </CardHeader>
+      <CardContent className="pt-5">
+        {orders.length === 0 ? (
+          <p className="py-8 text-center text-muted-foreground text-sm">{COPY.empty}</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b bg-muted/60 text-muted-foreground text-xs">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Order
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Supplier
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Product
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Location
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Qty (Rcvd / Ord)
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Total
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {orders.map((order: PurchaseOrderRow) => (
+                  <tr key={order.id} className="hover:bg-muted/40">
+                    <td className="whitespace-nowrap px-4 py-3 font-medium text-primary">
+                      #PO-{order.id.slice(0, 6).toUpperCase()}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {supplierById.get(order.supplierId) ?? '—'}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {productById.get(order.productId) ?? '—'}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {siteById.get(order.siteId) ?? '—'}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {order.receivedQuantity} / {order.orderedQuantity}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">
+                      {formatCurrency(order.totalAmount)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span
+                        className={cn(
+                          'inline-flex rounded-md border px-2 py-0.5 font-medium text-xs',
+                          getStatusPillClasses(order.status),
+                        )}
+                      >
+                        {order.status}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex items-center gap-1.5">
+                        {order.status === 'Draft' && (isAdmin || isBuyer) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isActing}
+                            onClick={() =>
+                              void runAction(
+                                API_PATHS.purchaseOrderSubmit,
+                                order.id,
+                                'Order submitted for approval',
+                              )
+                            }
+                          >
+                            <Send className="size-3" />
+                            <span>Submit</span>
+                          </Button>
+                        )}
+                        {order.status === 'Submitted' && isAdmin && (
+                          <Button
+                            size="sm"
+                            disabled={isActing}
+                            onClick={() =>
+                              void runAction(
+                                API_PATHS.purchaseOrderApprove,
+                                order.id,
+                                'Order approved',
+                              )
+                            }
+                          >
+                            <Check className="size-3" />
+                            <span>Approve</span>
+                          </Button>
+                        )}
+                        {order.status === 'Approved' && (isAdmin || isBuyer) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isActing}
+                            onClick={() =>
+                              void runAction(
+                                API_PATHS.purchaseOrderSend,
+                                order.id,
+                                'Order marked as sent',
+                              )
+                            }
+                          >
+                            <Send className="size-3" />
+                            <span>Send</span>
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function OperationForm({ operation, session }: { operation: Operation; session: Session }) {
+  const { data: sites = [] } = inventoryApi.useSitesQuery()
+  const { data: catalog = [] } = inventoryApi.useCatalogQuery()
+  const { data: suppliers = [] } = inventoryApi.useSuppliersQuery()
+  const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery()
+  const { data: approvals = [] } = inventoryApi.useApprovalsQuery()
+  const { data: users = [] } = inventoryApi.useUsersQuery(undefined, {
+    skip: session.role !== ROLES.administrator,
+  })
   const [execute, { data, error, isLoading, isSuccess }] = inventoryApi.useExecuteMutation()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [generatedRefs, setGeneratedRefs] = useState<Record<string, string>>({})
@@ -550,6 +855,64 @@ function OperationForm({ operation }: { operation: Operation }) {
       delete next[key]
       return next
     })
+  }
+
+  function getChoices(key: string, type: string): Array<[string, string]> | null {
+    if (type === FIELD_TYPES.site) {
+      return sites.map((site) => [site.id, `${site.kind} · ${site.name}`])
+    }
+    if (key === FIELD_NAMES.productId && catalog.length > 0) {
+      return catalog.map((product) => [product.id, `${product.name} (${product.sku})`])
+    }
+    if (key === FIELD_NAMES.supplierId && suppliers.length > 0) {
+      return suppliers.map((supplier) => [supplier.id, supplier.name])
+    }
+    if (key === FIELD_NAMES.id) {
+      if (operation.title === OPERATION_TITLES.changeAccess && users.length > 0) {
+        return users.map((user) => [user.id, `${user.userName} (${user.email} · ${user.role})`])
+      }
+      if (operation.title === OPERATION_TITLES.editProduct && catalog.length > 0) {
+        return catalog.map((product) => [product.id, `${product.name} (${product.sku})`])
+      }
+      if (
+        (operation.title === OPERATION_TITLES.editSupplier ||
+          operation.title === OPERATION_TITLES.addSupplierPrice) &&
+        suppliers.length > 0
+      ) {
+        return suppliers.map((supplier) => [supplier.id, supplier.name])
+      }
+      if (operation.title === OPERATION_TITLES.decideApproval && approvals.length > 0) {
+        return approvals
+          .filter((item) => item.status === 'Pending')
+          .map((item) => [
+            item.id,
+            `${formatLabel(item.ruleKind)} v${item.ruleVersion} · ${item.value} vs ${item.threshold}`,
+          ])
+      }
+      if (
+        (operation.title === OPERATION_TITLES.submitPurchaseOrder ||
+          operation.title === OPERATION_TITLES.approvePurchaseOrder ||
+          operation.title === OPERATION_TITLES.sendPurchaseOrder ||
+          operation.title === OPERATION_TITLES.receivePurchaseOrder ||
+          operation.title === OPERATION_TITLES.returnPurchaseOrder) &&
+        purchaseOrders.length > 0
+      ) {
+        return purchaseOrders.map((order) => [
+          order.id,
+          `#PO-${order.id.slice(0, 6).toUpperCase()} · ${productLabelById.get(order.productId) ?? 'Item'} · ${order.receivedQuantity}/${order.orderedQuantity} · ${order.status}`,
+        ])
+      }
+    }
+    if (type === FIELD_TYPES.boolean) {
+      return [
+        [COPY.booleanTrue, A11Y_COPY.yesLabel],
+        [COPY.booleanFalse, A11Y_COPY.noLabel],
+      ]
+    }
+    if (type.includes('|')) {
+      return type.split('|').map((option) => [option, option])
+    }
+    return null
   }
 
   function handleRun(event: FormEvent<HTMLFormElement>) {
@@ -696,25 +1059,11 @@ function OperationForm({ operation }: { operation: Operation }) {
             {Object.entries(operation.fields).map(([key, type]) => {
               const isReferenceField =
                 key === FIELD_NAMES.reference || key === FIELD_NAMES.referenceId
-              const choices =
-                type === FIELD_TYPES.site
-                  ? sites.map((site) => [site.id, `${site.kind} · ${site.name}`])
-                  : key === FIELD_NAMES.productId && catalog.length > 0
-                    ? catalog.map((product) => [product.id, `${product.name} (${product.sku})`])
-                    : key === FIELD_NAMES.supplierId && suppliers.length > 0
-                      ? suppliers.map((supplier) => [supplier.id, supplier.name])
-                      : type === FIELD_TYPES.boolean
-                        ? [
-                            [COPY.booleanTrue, A11Y_COPY.yesLabel],
-                            [COPY.booleanFalse, A11Y_COPY.noLabel],
-                          ]
-                        : type.includes('|')
-                          ? type.split('|').map((option) => [option, option])
-                          : null
+              const choices = getChoices(key, type)
 
               return (
                 <label key={key}>
-                  <span>{formatLabel(key)}</span>
+                  <span>{getFriendlyFieldLabel(operation.title, key)}</span>
                   {choices ? (
                     <select
                       name={key}

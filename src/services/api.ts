@@ -66,6 +66,15 @@ export interface ApprovalRow {
   reason: string
 }
 
+export interface UserSummary {
+  id: string
+  userName: string
+  email: string
+  role: string
+  warehouseId: string | null
+  disabled: boolean
+}
+
 let accessToken = ''
 
 export function authorize(token: string) {
@@ -106,6 +115,10 @@ export const inventoryApi = createApi({
     }),
     approvals: build.query<ApprovalRow[], void>({
       query: () => API_PATHS.rulesApprovals,
+    }),
+    users: build.query<UserSummary[], void>({
+      query: () => API_PATHS.administrationUsers,
+      providesTags: [API_TAGS.users],
     }),
     execute: build.mutation<unknown, CommandRequest>({
       query: ({ path, method, body }) => ({ url: path, method, body }),

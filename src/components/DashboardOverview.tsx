@@ -1,5 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AlertTriangle, ArrowUpRight, X } from 'lucide-react'
+import { barY, defineChart, group } from '@tanstack/charts'
+import { scaleBand } from '@tanstack/charts/scales/band'
+import { scaleLinear } from '@tanstack/charts/scales/linear'
+import { tooltip } from '@tanstack/charts/tooltip'
+import { Chart } from '@tanstack/react-charts'
 import { inventoryApi, type PurchaseOrderRow } from '../services/api'
 import { DASHBOARD_COPY } from '../constants/dashboard'
 import { A11Y_COPY } from '../constants/accessibility'
@@ -67,20 +72,63 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
 
   const siteNameById = new Map(sites.map((site) => [site.id, site.name]))
 
-  const chartGroups = sites
-    .filter((site) => site.kind === 'Location')
-    .slice(0, 6)
-    .map((site) => {
+  const chartRows = useMemo(() => {
+    const locationSites = sites.filter((site) => site.kind === 'Location').slice(0, 6)
+    return locationSites.flatMap((site) => {
       const onHand = balances
         .filter((row) => row.siteId === site.id)
         .reduce((sum, row) => sum + Number(row.onHand), 0)
       const ordered = purchaseOrders
         .filter((row) => row.siteId === site.id)
         .reduce((sum, row) => sum + row.orderedQuantity, 0)
-      return { label: site.name, primary: onHand, secondary: ordered }
+      return [
+        {
+          id: `${site.id}-on-hand`,
+          site: site.name,
+          series: DASHBOARD_COPY.chartSubtitleRevenue,
+          quantity: onHand,
+        },
+        {
+          id: `${site.id}-ordered`,
+          site: site.name,
+          series: DASHBOARD_COPY.chartSubtitleCost,
+          quantity: ordered,
+        },
+      ]
     })
+  }, [sites, balances, purchaseOrders])
 
-  const maxBar = Math.max(1, ...chartGroups.flatMap((group) => [group.primary, group.secondary]))
+  const warehouseChartDefinition = useMemo(
+    () =>
+      defineChart({
+        marks: [
+          barY(chartRows, {
+            x: 'site',
+            y: 'quantity',
+            z: 'series',
+            key: 'id',
+            layout: group({ padding: 0.16 }),
+            radius: { end: 6 },
+            maxThickness: 28,
+            fill: (row) =>
+              row.series === DASHBOARD_COPY.chartSubtitleRevenue ? 'var(--primary)' : 'var(--info)',
+          }),
+        ],
+        scales: {
+          x: {
+            scale: () => scaleBand().padding(0.26),
+          },
+          y: {
+            scale: scaleLinear,
+            nice: true,
+            grid: true,
+          },
+        },
+        svgAnimation: true,
+        tooltip,
+      }),
+    [chartRows],
+  )
 
   const pct = (part: number, whole: number) =>
     whole <= 0 ? 0 : Math.min(100, Math.round((part / whole) * 100))
@@ -209,7 +257,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                     {formatCurrency(totalPoValue)}
                   </p>
                   <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
-                    <span className="inline-block size-2 rounded-sm bg-primary-soft" />
+                    <span className="inline-block size-2 rounded-sm bg-info" />
                     {DASHBOARD_COPY.chartSubtitleCost} ({totalOrderedQty})
                   </p>
                 </div>
@@ -230,26 +278,18 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-3 gap-4 border-t pt-5 sm:grid-cols-6">
-            {chartGroups.map((group) => (
-              <div key={group.label} className="flex flex-col items-center gap-2">
-                <div className="flex h-36 w-full items-end justify-center gap-1.5">
-                  <div
-                    title={`${DASHBOARD_COPY.chartSubtitleRevenue}: ${group.primary}`}
-                    style={{ height: `${Math.max(8, (group.primary / maxBar) * 100)}%` }}
-                    className="w-5 rounded-t-md bg-primary transition-all"
-                  />
-                  <div
-                    title={`${DASHBOARD_COPY.chartSubtitleCost}: ${group.secondary}`}
-                    style={{ height: `${Math.max(8, (group.secondary / maxBar) * 100)}%` }}
-                    className="w-5 rounded-t-md bg-primary-soft transition-all"
-                  />
-                </div>
-                <span className="max-w-full truncate text-muted-foreground text-xs">
-                  {group.label}
-                </span>
-              </div>
-            ))}
+          <div className="mt-6 border-t pt-5">
+            {chartRows.length === 0 ? (
+              <p className="py-10 text-center text-muted-foreground text-sm">
+                {DASHBOARD_COPY.emptyOrders}
+              </p>
+            ) : (
+              <Chart
+                definition={warehouseChartDefinition}
+                height={240}
+                ariaLabel={DASHBOARD_COPY.chartTitle}
+              />
+            )}
           </div>
         </div>
 

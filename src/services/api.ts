@@ -1,4 +1,3 @@
-import { configureStore } from '@reduxjs/toolkit'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import { API_HEADERS, API_PATHS, API_TAGS, HTTP_METHODS, type HttpMethod } from '../constants/api'
 
@@ -59,10 +58,4 @@ export const inventoryApi = createApi({
       },
     }),
   }),
-})
-
-export const store = configureStore({
-  reducer: { [inventoryApi.reducerPath]: inventoryApi.reducer },
-  middleware: (defaults) => defaults().concat(inventoryApi.middleware),
-  devTools: false,
 })

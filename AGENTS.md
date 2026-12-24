@@ -21,3 +21,12 @@ Apply the Scalability and reuse section of the shared skill before implementatio
 Apply the mandatory inventory persistence rules in the skill. Filter in SQL, prevent N+1, never hard delete, and maintain non-sensitive append-only audit history.
 Use modern stable C# syntax supported by .NET 10 and modern React with strict TypeScript. Prefer clear idioms and avoid preview features. Preserve save-driven development workflows.
 Use shadcn/ui and shared theme tokens for both modes, centralized copy and operation constants, RTK Query and React Router DOM. Controllers call services only. Services use repositories only. Maintain horizontal and vertical formatting. Never stage .agents, .cursor or HANDOFF.md. Read local context files when available. Day 1 native git push explicitly authorized with connector verification.
+
+## Confirmed project architecture and conventions
+
+- Keep all colors and radius in the single `--palette-*` block inside `src/theme/theme.css` so changing one place updates both light and dark shadcn/ui themes (including `--success` and `--warning`).
+- Keep all strings, routes, HTTP methods, roles, theme keys, toast defaults, and validation messages in feature-scoped files under `src/constants/`.
+- Use `username` (not `alias`) for standard Login, Sign Up, Forgot Password, and Reset Password (no invitations), with RTK Query, `react-router-dom`, and explicit `credentials: 'same-origin'`.
+- Maintain HTTP security headers in `vite.config.ts` (`server` and `preview`) and referrer/`nosniff` meta tags in `index.html`.
+- Use the themed `<Toaster />` (`success`, `warning`, `error`, `info`), extract `ProblemDetails.errors` field messages cleanly, and validate all auth and workspace forms with `noValidate`, `aria-invalid`, inline errors, warning toasts, and live error clearing on edit.
+- Never stage or push `.agents`, `.cursor`, or `HANDOFF.md`.

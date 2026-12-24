@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router-dom'
-import { store } from './services/api'
+import { store } from './redux/store'
 import { Setup } from './pages/Setup'
 import { Toaster } from './components/ui/toaster'
 import './theme/theme.css'

@@ -1,10 +1,7 @@
 import { TOAST_DEFAULTS, TOAST_VARIANTS, type ToastVariant } from '../constants/toast'
+import { type ToastItem } from '../types/interfaces/toastItem'
 
-export interface ToastItem {
-  id: number
-  variant: ToastVariant
-  message: string
-}
+export type { ToastItem }
 
 type Listener = (items: ToastItem[]) => void
 
@@ -35,6 +32,11 @@ export function pushToast(
   message: string,
   durationMs: number = TOAST_DEFAULTS.durationMs,
 ) {
+  const existing = items.find((item) => item.variant === variant && item.message === message)
+  if (existing) {
+    return existing.id
+  }
+
   const id = nextId++
   items = [...items, { id, variant, message }].slice(-TOAST_DEFAULTS.maxVisible)
   emit()

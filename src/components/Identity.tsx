@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { auth, type Session } from '../services/session'
-import { authorize, inventoryApi, store } from '../services/api'
+import { authorize, inventoryApi } from '../services/api'
+import { store } from '../redux/store'
 import { toast } from '../services/toast'
 import { COPY, FIELD_NAMES } from '../constants/copy'
 import { VALIDATION_MESSAGES } from '../constants/validation'
+import { AUTH_MODES, type AuthMode } from '../types/enums/authMode'
 import {
   validateEmail,
   validateLoginPassword,
@@ -17,15 +19,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Input } from './ui/input'
 import { Button } from './ui/button'
 
-type AuthMode = 'login' | 'signup' | 'forgot' | 'reset'
-
 function collectErrors(mode: AuthMode, form: FormData): FieldErrors {
   const errors: FieldErrors = {}
   const set = (field: string, message: string | null) => {
     if (message) errors[field] = message
   }
 
-  if (mode === 'login') {
+  if (mode === AUTH_MODES.login) {
     set(FIELD_NAMES.username, validateUsername(String(form.get(FIELD_NAMES.username) ?? '')))
     set(FIELD_NAMES.password, validateLoginPassword(String(form.get(FIELD_NAMES.password) ?? '')))
   } else if (mode === 'signup') {

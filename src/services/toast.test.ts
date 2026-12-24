@@ -5,15 +5,17 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('pushes and dismisses success, warning, error and info toasts', () => {
+it('pushes, deduplicates and dismisses success, warning, error and info toasts', () => {
   let latest: ToastItem[] = []
   const unsubscribe = subscribeToasts((items) => {
     latest = items
   })
 
   const id = toast.success('Saved')
-  expect(latest.at(-1)?.variant).toBe('success')
-  expect(latest.at(-1)?.message).toBe('Saved')
+  const duplicateId = toast.success('Saved')
+  expect(duplicateId).toBe(id)
+  expect(latest).toHaveLength(1)
+  expect(latest[0]?.variant).toBe('success')
 
   toast.warning('Check password')
   toast.error('Failed')

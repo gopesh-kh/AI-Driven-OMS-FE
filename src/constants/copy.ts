@@ -66,6 +66,10 @@ export const OPERATION_TITLES = {
   evaluateRule: 'Evaluate rule',
   approvalQueue: 'Approval queue',
   decideApproval: 'Decide approval',
+  supplierDirectory: 'Supplier directory',
+  newSupplier: 'New supplier',
+  editSupplier: 'Edit supplier',
+  addSupplierPrice: 'Add supplier price',
 } as const
 
 export const FIELD_TYPES = {
@@ -108,6 +112,12 @@ export const FIELD_NAMES = {
   approve: 'approve',
   reason: 'reason',
   expectedRuleVersion: 'expectedRuleVersion',
+  contactName: 'contactName',
+  contactEmail: 'contactEmail',
+  leadTimeDays: 'leadTimeDays',
+  unitPrice: 'unitPrice',
+  effectiveFrom: 'effectiveFrom',
+  effectiveTo: 'effectiveTo',
 } as const
 
 export const formatLabel = (key: string) =>

@@ -67,7 +67,11 @@ export function validateResetToken(raw: string): string | null {
   return null
 }
 
-const OPTIONAL_FIELDS = new Set<string>([FIELD_NAMES.parentId, FIELD_NAMES.warehouseId])
+const OPTIONAL_FIELDS = new Set<string>([
+  FIELD_NAMES.parentId,
+  FIELD_NAMES.warehouseId,
+  FIELD_NAMES.effectiveTo,
+])
 const GUID_FIELDS = new Set<string>([
   FIELD_NAMES.productId,
   FIELD_NAMES.siteId,

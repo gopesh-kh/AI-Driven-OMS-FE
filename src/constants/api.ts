@@ -48,6 +48,9 @@ export const API_PATHS = {
   rulesEvaluate: 'rules/evaluate',
   rulesApprovals: 'rules/approvals',
   rulesDecide: 'rules/approvals/:id/decide',
+  suppliers: 'suppliers',
+  supplierById: 'suppliers/:id',
+  supplierPrices: 'suppliers/:id/prices',
 } as const
 
 export const API_TAGS = {

@@ -1,0 +1,67 @@
+export const HTTP_METHODS = {
+  get: 'GET',
+  post: 'POST',
+  put: 'PUT',
+  delete: 'DELETE',
+} as const
+
+export const HTTP_STATUS = {
+  noContent: 204,
+  unauthorized: 401,
+  forbidden: 403,
+} as const
+
+export const API_HEADERS = {
+  authorization: 'authorization',
+  authorizationTitle: 'Authorization',
+  contentType: 'Content-Type',
+  json: 'application/json',
+  bearerPrefix: 'Bearer ',
+} as const
+
+export const API_VERSION = 'v1'
+export const API_BASE = `/api/${API_VERSION}/`
+
+export const API_PATHS = {
+  base: API_BASE,
+  health: `${API_BASE}health`,
+  authRoot: `${API_BASE}auth/`,
+  authLogin: 'login',
+  authRegister: 'register',
+  authForgotPassword: 'forgot-password',
+  authResetPassword: 'reset-password',
+  authRefresh: 'refresh',
+  authLogout: 'logout',
+  administrationSites: 'administration/sites',
+  administrationUsers: 'administration/users',
+  administrationUserById: 'administration/users/:id',
+  administrationSiteById: 'administration/sites/:id',
+  catalog: 'catalog',
+  catalogById: 'catalog/:id',
+  catalogLimits: 'catalog/limits',
+  inventory: 'inventory',
+  inventoryLedger: 'inventory/ledger',
+  inventoryOpening: 'inventory/opening',
+  inventoryReserve: 'inventory/reserve',
+  inventoryRelease: 'inventory/release',
+  rules: 'rules',
+  rulesEvaluate: 'rules/evaluate',
+  rulesApprovals: 'rules/approvals',
+  rulesDecide: 'rules/approvals/:id/decide',
+  suppliers: 'suppliers',
+  supplierById: 'suppliers/:id',
+  supplierPrices: 'suppliers/:id/prices',
+  purchaseOrders: 'purchase-orders',
+  purchaseOrderSubmit: 'purchase-orders/:id/submit',
+  purchaseOrderApprove: 'purchase-orders/:id/approve',
+  purchaseOrderSend: 'purchase-orders/:id/send',
+  purchaseOrderReceive: 'purchase-orders/:id/receive',
+  purchaseOrderReturn: 'purchase-orders/:id/return',
+} as const
+
+export const API_TAGS = {
+  sites: 'Sites',
+  users: 'Users',
+} as const
+
+export type HttpMethod = (typeof HTTP_METHODS)[keyof typeof HTTP_METHODS]

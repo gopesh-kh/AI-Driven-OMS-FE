@@ -75,6 +75,19 @@ export interface UserSummary {
   disabled: boolean
 }
 
+export interface AiInsightItem {
+  label: string
+  value: string
+  detail: string
+}
+
+export interface AiAskResponse {
+  intent: string
+  source: string
+  answer: string
+  insights: AiInsightItem[]
+}
+
 let accessToken = ''
 
 export function authorize(token: string) {
@@ -119,6 +132,9 @@ export const inventoryApi = createApi({
     users: build.query<UserSummary[], void>({
       query: () => API_PATHS.administrationUsers,
       providesTags: [API_TAGS.users],
+    }),
+    askAi: build.mutation<AiAskResponse, { question: string }>({
+      query: (body) => ({ url: API_PATHS.aiAsk, method: HTTP_METHODS.post, body }),
     }),
     execute: build.mutation<unknown, CommandRequest>({
       query: ({ path, method, body }) => ({ url: path, method, body }),

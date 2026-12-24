@@ -63,6 +63,7 @@ export const API_PATHS = {
   counts: 'counts',
   audit: 'audit',
   reportsValuation: 'reports/valuation',
+  aiAsk: 'ai/ask',
 } as const
 
 export const API_TAGS = {

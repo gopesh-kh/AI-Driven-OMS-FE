@@ -37,6 +37,7 @@ import { formatCurrency, formatDateTime } from '../helpers/formatters'
 import { validateOperationFields, type FieldErrors } from '../helpers/validation'
 import { cn } from '../helpers/styles'
 import { DashboardOverview } from './DashboardOverview'
+import { AiAssistant } from './AiAssistant'
 import { ThemeSwitch } from './ThemeSwitch'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
@@ -60,23 +61,13 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       OPERATION_TITLES.stockBalances,
       OPERATION_TITLES.stockLedger,
       OPERATION_TITLES.openingStock,
-      OPERATION_TITLES.reserveStock,
-      OPERATION_TITLES.releaseStock,
-      OPERATION_TITLES.transfers,
-      OPERATION_TITLES.newTransfer,
-      OPERATION_TITLES.cycleCounts,
     ],
   },
   {
     id: 'catalog',
     label: 'Catalog',
     icon: Package,
-    titles: [
-      OPERATION_TITLES.catalog,
-      OPERATION_TITLES.newProduct,
-      OPERATION_TITLES.editProduct,
-      OPERATION_TITLES.stockLimits,
-    ],
+    titles: [OPERATION_TITLES.catalog, OPERATION_TITLES.newProduct],
   },
   {
     id: 'warehouses',
@@ -92,42 +83,22 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
     id: 'suppliers',
     label: 'Suppliers',
     icon: Truck,
-    titles: [
-      OPERATION_TITLES.supplierDirectory,
-      OPERATION_TITLES.newSupplier,
-      OPERATION_TITLES.editSupplier,
-      OPERATION_TITLES.addSupplierPrice,
-    ],
+    titles: [OPERATION_TITLES.supplierDirectory, OPERATION_TITLES.newSupplier],
   },
   {
     id: 'purchasing',
     label: 'Purchasing',
     icon: ShoppingCart,
-    titles: [
-      OPERATION_TITLES.purchaseOrders,
-      OPERATION_TITLES.newPurchaseOrder,
-      OPERATION_TITLES.submitPurchaseOrder,
-      OPERATION_TITLES.approvePurchaseOrder,
-      OPERATION_TITLES.sendPurchaseOrder,
-      OPERATION_TITLES.receivePurchaseOrder,
-      OPERATION_TITLES.returnPurchaseOrder,
-      OPERATION_TITLES.customers,
-      OPERATION_TITLES.newCustomer,
-      OPERATION_TITLES.salesOrders,
-    ],
+    titles: [OPERATION_TITLES.purchaseOrders, OPERATION_TITLES.newPurchaseOrder],
   },
   {
     id: 'governance',
-    label: 'Rules & Approvals',
+    label: 'Approvals & Reports',
     icon: ShieldCheck,
     titles: [
-      OPERATION_TITLES.rulesDirectory,
-      OPERATION_TITLES.publishRule,
-      OPERATION_TITLES.evaluateRule,
       OPERATION_TITLES.approvalQueue,
-      OPERATION_TITLES.decideApproval,
-      OPERATION_TITLES.auditHistory,
       OPERATION_TITLES.valuationReport,
+      OPERATION_TITLES.auditHistory,
     ],
   },
   {
@@ -302,7 +273,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           }}
           className={({ isActive }) =>
             cn(
-              'mb-2 flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               isActive
                 ? 'border bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -311,6 +282,25 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
         >
           <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
           <span>{DASHBOARD_COPY.dashboardNav}</span>
+        </NavLink>
+
+        <NavLink
+          to="/assistant"
+          onClick={() => {
+            setExpandedGroup(null)
+            setMobileMenuOpen(false)
+          }}
+          className={({ isActive }) =>
+            cn(
+              'mb-2 flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              isActive
+                ? 'border bg-primary-soft text-primary shadow-xs'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )
+          }
+        >
+          <Sparkles className="size-4 shrink-0" aria-hidden="true" />
+          <span>{OPERATION_TITLES.aiAssistant}</span>
         </NavLink>
 
         {NAV_GROUPS.map((group) => {
@@ -471,6 +461,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
             <h1 className="font-semibold text-base tracking-tight">
               <Routes>
                 <Route path={ROUTES.home} element={<>{DASHBOARD_COPY.overviewTitle}</>} />
+                <Route path="/assistant" element={<>{OPERATION_TITLES.aiAssistant}</>} />
                 <Route path={ROUTES.task} element={<TaskHeading available={available} />} />
                 <Route path={ROUTES.wildcard} element={<>{DASHBOARD_COPY.overviewTitle}</>} />
               </Routes>
@@ -515,6 +506,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
               path={ROUTES.home}
               element={<DashboardOverview onNavigate={navigateToTitle} />}
             />
+            <Route path="/assistant" element={<AiAssistant />} />
             <Route path={ROUTES.task} element={<Task available={available} session={session} />} />
             <Route
               path={ROUTES.wildcard}

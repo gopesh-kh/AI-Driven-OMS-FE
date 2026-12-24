@@ -85,6 +85,7 @@ export const OPERATION_TITLES = {
   cycleCounts: 'Cycle counts',
   auditHistory: 'Audit history',
   valuationReport: 'Valuation report',
+  aiAssistant: 'AI Assistant',
 } as const
 
 export const FIELD_TYPES = {

@@ -1,19 +1,19 @@
-import { useState, useEffect } from 'react'
-import { HealthClient } from '../services/health'
-const client = new HealthClient()
-export function useHealth() {
-  const [attempt, retry] = useState(0)
-  const [status, setStatus] = useState('Checking…')
-  useEffect(() => {
-    const controller = new AbortController()
-    client
-      .check(controller.signal)
-      .then(setStatus)
-      .catch(() => {
-        if (!controller.signal.aborted) setStatus('API unavailable')
-      })
-    return () => controller.abort()
-  }, [attempt])
+import { COPY } from '../constants/copy'
+import { useHealthCheckQuery } from '../services/healthApi'
 
-  return { status, checkAgain: () => retry((value) => value + 1) }
+export function useHealth() {
+  const { data, isFetching, isError, refetch } = useHealthCheckQuery()
+
+  let status: string = COPY.loading
+  if (!isFetching) {
+    if (isError || !data) {
+      status = COPY.unavailable
+    } else if (!data.databaseConnected) {
+      status = 'Database unavailable'
+    } else {
+      status = 'Connected'
+    }
+  }
+
+  return { status, checkAgain: () => void refetch() }
 }

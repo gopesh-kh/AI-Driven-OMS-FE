@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { auth, type Session } from '../services/session'
+import { type Session } from '../services/session'
 import { inventoryApi } from '../services/api'
-import { useAppDispatch } from '../redux/hooks'
-import { clearAuth, setAccessToken } from '../redux/slices/authSlice'
+import {
+  extractRtkErrorMessage,
+  useForgotPasswordMutation,
+  useLoginMutation,
+  useLogoutMutation,
+  useRefreshMutation,
+  useRegisterMutation,
+  useResetPasswordMutation,
+} from '../services/authApi'
+import { useAppDispatch, useAppSelector } from '../redux/hooks'
+import { clearAuth, selectSession, setSession } from '../redux/slices/authSlice'
 import { toast } from '../services/toast'
 import { COPY, FIELD_NAMES } from '../constants/copy'
 import { VALIDATION_MESSAGES } from '../constants/validation'
@@ -52,7 +61,13 @@ function collectErrors(mode: AuthMode, form: FormData): FieldErrors {
 
 export function Identity() {
   const dispatch = useAppDispatch()
-  const [session, setSession] = useState<Session | null>(null)
+  const session = useAppSelector(selectSession)
+  const [loginMutation] = useLoginMutation()
+  const [registerMutation] = useRegisterMutation()
+  const [forgotPasswordMutation] = useForgotPasswordMutation()
+  const [resetPasswordMutation] = useResetPasswordMutation()
+  const [refreshMutation] = useRefreshMutation()
+  const [logoutMutation] = useLogoutMutation()
   const [busy, setBusy] = useState(true)
   const [mode, setMode] = useState<AuthMode>(AUTH_MODES.login)
   const [error, setError] = useState('')
@@ -64,12 +79,11 @@ export function Identity() {
   const applySession = useCallback(
     (value: Session | null) => {
       if (value?.accessToken) {
-        dispatch(setAccessToken(value.accessToken))
+        dispatch(setSession(value))
       } else {
         dispatch(clearAuth())
       }
       dispatch(inventoryApi.util.resetApiState())
-      setSession(value)
     },
     [dispatch],
   )
@@ -94,12 +108,12 @@ export function Identity() {
   }
 
   useEffect(() => {
-    auth
-      .refresh()
+    refreshMutation()
+      .unwrap()
       .then(applySession)
       .catch(() => applySession(null))
       .finally(() => setBusy(false))
-  }, [applySession])
+  }, [applySession, refreshMutation])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -122,7 +136,7 @@ export function Identity() {
         const username = String(form.get(FIELD_NAMES.username) ?? '').trim()
         const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
         const password = String(form.get(FIELD_NAMES.password) ?? '')
-        await auth.register(username, email, password)
+        await registerMutation({ username, email, password }).unwrap()
         toast.success(COPY.signUpSuccess)
         switchMode(AUTH_MODES.login, COPY.signUpSuccess)
         return
@@ -130,7 +144,7 @@ export function Identity() {
 
       if (mode === AUTH_MODES.forgot) {
         const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
-        const result = await auth.forgotPassword(email)
+        const result = await forgotPasswordMutation({ email }).unwrap()
         setResetEmail(email)
         setPrefilledToken(result.resetToken ?? '')
         const message = result.resetToken ? COPY.localResetTokenHint : COPY.forgotPasswordSent
@@ -147,7 +161,7 @@ export function Identity() {
         const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
         const token = String(form.get(FIELD_NAMES.token) ?? '').trim()
         const newPassword = String(form.get(FIELD_NAMES.newPassword) ?? '')
-        await auth.resetPassword(email, token, newPassword)
+        await resetPasswordMutation({ email, token, newPassword }).unwrap()
         setPrefilledToken('')
         toast.success(COPY.passwordResetSuccess)
         switchMode(AUTH_MODES.login, COPY.passwordResetSuccess)
@@ -156,10 +170,10 @@ export function Identity() {
 
       const username = String(form.get(FIELD_NAMES.username) ?? '').trim()
       const password = String(form.get(FIELD_NAMES.password) ?? '')
-      applySession(await auth.login(username, password))
+      applySession(await loginMutation({ username, password }).unwrap())
       toast.success(COPY.login)
     } catch (caught) {
-      const message = caught instanceof Error && caught.message ? caught.message : COPY.failed
+      const message = extractRtkErrorMessage(caught, COPY.failed)
       setError(message)
       toast.error(message)
     } finally {
@@ -172,15 +186,14 @@ export function Identity() {
       <Workspace
         session={session}
         onLogout={() =>
-          auth
-            .logout()
+          logoutMutation()
+            .unwrap()
             .then(() => {
               applySession(null)
               toast.info(COPY.logout)
             })
             .catch((caught) => {
-              const message =
-                caught instanceof Error && caught.message ? caught.message : COPY.failed
+              const message = extractRtkErrorMessage(caught, COPY.failed)
               setError(message)
               toast.error(message)
             })

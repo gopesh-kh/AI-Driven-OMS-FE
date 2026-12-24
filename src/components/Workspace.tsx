@@ -125,6 +125,21 @@ function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
   return typeof rawValue === 'string' ? rawValue.trim() : rawValue
 }
 
+const HIDDEN_AUDIT_COLUMNS = new Set([
+  'createdAt',
+  'createdBy',
+  'updatedAt',
+  'updatedBy',
+  'modifiedAt',
+  'modifiedBy',
+  'deletedAt',
+  'deletedBy',
+  'isDeleted',
+  'version',
+])
+
+const isVisibleColumn = (column: string) => !HIDDEN_AUDIT_COLUMNS.has(column)
+
 function findGroupIdForSlug(slug: string | undefined): string | null {
   if (!slug) return null
   const group = NAV_GROUPS.find((entry) => entry.titles.some((title) => buildSlug(title) === slug))
@@ -1149,37 +1164,43 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
               <table className="w-full text-left text-sm">
                 <thead className="border-b bg-muted/60 text-muted-foreground text-xs">
                   <tr>
-                    {Object.keys(data[0] ?? {}).map((col) => (
-                      <th
-                        key={col}
-                        scope="col"
-                        className="whitespace-nowrap px-4 py-2.5 font-medium"
-                      >
-                        {formatLabel(col)}
-                      </th>
-                    ))}
+                    {Object.keys(data[0] ?? {})
+                      .filter(isVisibleColumn)
+                      .map((col) => (
+                        <th
+                          key={col}
+                          scope="col"
+                          className="whitespace-nowrap px-4 py-2.5 font-medium"
+                        >
+                          {formatLabel(col)}
+                        </th>
+                      ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {data.map((row, index) => (
                     <tr key={row.id ?? index} className="hover:bg-muted/40">
-                      {Object.entries(row).map(([column, value]) => (
-                        <td key={column} className="whitespace-nowrap px-4 py-2.5">
-                          {renderCellValue(column, value)}
-                        </td>
-                      ))}
+                      {Object.entries(row)
+                        .filter(([column]) => isVisibleColumn(column))
+                        .map(([column, value]) => (
+                          <td key={column} className="whitespace-nowrap px-4 py-2.5">
+                            {renderCellValue(column, value)}
+                          </td>
+                        ))}
                     </tr>
                   ))}
                 </tbody>
               </table>
             ) : (
               <dl className="grid gap-2 bg-muted/40 p-4 text-sm">
-                {Object.entries(data).map(([name, value]) => (
-                  <div className="grid gap-1 sm:grid-cols-[10rem_1fr]" key={name}>
-                    <dt className="text-muted-foreground">{formatLabel(name)}</dt>
-                    <dd className="break-all">{renderCellValue(name, value)}</dd>
-                  </div>
-                ))}
+                {Object.entries(data)
+                  .filter(([name]) => isVisibleColumn(name))
+                  .map(([name, value]) => (
+                    <div className="grid gap-1 sm:grid-cols-[10rem_1fr]" key={name}>
+                      <dt className="text-muted-foreground">{formatLabel(name)}</dt>
+                      <dd className="break-all">{renderCellValue(name, value)}</dd>
+                    </div>
+                  ))}
               </dl>
             )}
           </section>

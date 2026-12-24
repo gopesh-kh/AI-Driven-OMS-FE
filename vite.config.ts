@@ -4,6 +4,16 @@ import { defineConfig } from 'vitest/config'
 import { loadEnv, type Plugin } from 'vite'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+} as const
+
 // React handles component edits. Bootstrap changes require a fresh module graph.
 function restartOnBootstrapChange(): Plugin {
   return {
@@ -25,8 +35,8 @@ export default defineConfig(({ mode }) => {
   return {
     customLogger,
     plugins: [tailwindcss(), react(), restartOnBootstrapChange()],
-    server: { port: 5173, strictPort: true, proxy },
-    preview: { proxy },
+    server: { port: 5173, strictPort: true, proxy, headers: SECURITY_HEADERS },
+    preview: { proxy, headers: SECURITY_HEADERS },
     test: { environment: 'jsdom' },
   }
 })

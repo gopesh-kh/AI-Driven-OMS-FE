@@ -3,6 +3,15 @@ import { auth, type Session } from '../services/session'
 import { authorize, inventoryApi, store } from '../services/api'
 import { toast } from '../services/toast'
 import { COPY, FIELD_NAMES } from '../constants/copy'
+import { VALIDATION_MESSAGES } from '../constants/validation'
+import {
+  validateEmail,
+  validateLoginPassword,
+  validateNewPassword,
+  validateResetToken,
+  validateUsername,
+  type FieldErrors,
+} from '../helpers/validation'
 import { Workspace } from './Workspace'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Input } from './ui/input'
@@ -10,11 +19,39 @@ import { Button } from './ui/button'
 
 type AuthMode = 'login' | 'signup' | 'forgot' | 'reset'
 
+function collectErrors(mode: AuthMode, form: FormData): FieldErrors {
+  const errors: FieldErrors = {}
+  const set = (field: string, message: string | null) => {
+    if (message) errors[field] = message
+  }
+
+  if (mode === 'login') {
+    set(FIELD_NAMES.username, validateUsername(String(form.get(FIELD_NAMES.username) ?? '')))
+    set(FIELD_NAMES.password, validateLoginPassword(String(form.get(FIELD_NAMES.password) ?? '')))
+  } else if (mode === 'signup') {
+    set(FIELD_NAMES.username, validateUsername(String(form.get(FIELD_NAMES.username) ?? '')))
+    set(FIELD_NAMES.email, validateEmail(String(form.get(FIELD_NAMES.email) ?? '')))
+    set(FIELD_NAMES.password, validateNewPassword(String(form.get(FIELD_NAMES.password) ?? '')))
+  } else if (mode === 'forgot') {
+    set(FIELD_NAMES.email, validateEmail(String(form.get(FIELD_NAMES.email) ?? '')))
+  } else {
+    set(FIELD_NAMES.email, validateEmail(String(form.get(FIELD_NAMES.email) ?? '')))
+    set(FIELD_NAMES.token, validateResetToken(String(form.get(FIELD_NAMES.token) ?? '')))
+    set(
+      FIELD_NAMES.newPassword,
+      validateNewPassword(String(form.get(FIELD_NAMES.newPassword) ?? '')),
+    )
+  }
+
+  return errors
+}
+
 export function Identity() {
   const [session, setSession] = useState<Session | null>(null)
   const [busy, setBusy] = useState(true)
   const [mode, setMode] = useState<AuthMode>('login')
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [notice, setNotice] = useState('')
   const [resetEmail, setResetEmail] = useState('')
   const [prefilledToken, setPrefilledToken] = useState('')
@@ -28,6 +65,7 @@ export function Identity() {
   function switchMode(nextMode: AuthMode, nextNotice = '') {
     setMode(nextMode)
     setError('')
+    setFieldErrors({})
     setNotice(nextNotice)
   }
 
@@ -42,14 +80,23 @@ export function Identity() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const validationErrors = collectErrors(mode, form)
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors)
+      setError(VALIDATION_MESSAGES.fixHighlightedFields)
+      toast.warning(Object.values(validationErrors)[0])
+      return
+    }
+
     setBusy(true)
     setError('')
+    setFieldErrors({})
     setNotice('')
 
     try {
       if (mode === 'signup') {
-        const username = String(form.get(FIELD_NAMES.username) ?? '')
-        const email = String(form.get(FIELD_NAMES.email) ?? '')
+        const username = String(form.get(FIELD_NAMES.username) ?? '').trim()
+        const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
         const password = String(form.get(FIELD_NAMES.password) ?? '')
         await auth.register(username, email, password)
         toast.success(COPY.signUpSuccess)
@@ -58,7 +105,7 @@ export function Identity() {
       }
 
       if (mode === 'forgot') {
-        const email = String(form.get(FIELD_NAMES.email) ?? '')
+        const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
         const result = await auth.forgotPassword(email)
         setResetEmail(email)
         setPrefilledToken(result.resetToken ?? '')
@@ -73,8 +120,8 @@ export function Identity() {
       }
 
       if (mode === 'reset') {
-        const email = String(form.get(FIELD_NAMES.email) ?? '')
-        const token = String(form.get(FIELD_NAMES.token) ?? '')
+        const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
+        const token = String(form.get(FIELD_NAMES.token) ?? '').trim()
         const newPassword = String(form.get(FIELD_NAMES.newPassword) ?? '')
         await auth.resetPassword(email, token, newPassword)
         setPrefilledToken('')
@@ -83,7 +130,7 @@ export function Identity() {
         return
       }
 
-      const username = String(form.get(FIELD_NAMES.username) ?? '')
+      const username = String(form.get(FIELD_NAMES.username) ?? '').trim()
       const password = String(form.get(FIELD_NAMES.password) ?? '')
       applySession(await auth.login(username, password))
       toast.success(COPY.login)
@@ -152,11 +199,21 @@ export function Identity() {
         <CardDescription>{descriptionByMode[mode]}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form key={mode} onSubmit={handleSubmit} className="grid gap-5">
+        <form key={mode} noValidate onSubmit={handleSubmit} className="grid gap-5">
           {(mode === 'login' || mode === 'signup') && (
             <label>
               {COPY.username}
-              <Input required name={FIELD_NAMES.username} autoComplete="username" />
+              <Input
+                required
+                name={FIELD_NAMES.username}
+                autoComplete="username"
+                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.username])}
+              />
+              {fieldErrors[FIELD_NAMES.username] && (
+                <span className="font-normal text-destructive text-xs">
+                  {fieldErrors[FIELD_NAMES.username]}
+                </span>
+              )}
             </label>
           )}
 
@@ -169,7 +226,13 @@ export function Identity() {
                 name={FIELD_NAMES.email}
                 defaultValue={mode === 'reset' ? resetEmail : undefined}
                 autoComplete="email"
+                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.email])}
               />
+              {fieldErrors[FIELD_NAMES.email] && (
+                <span className="font-normal text-destructive text-xs">
+                  {fieldErrors[FIELD_NAMES.email]}
+                </span>
+              )}
             </label>
           )}
 
@@ -181,7 +244,13 @@ export function Identity() {
                 name={FIELD_NAMES.token}
                 defaultValue={prefilledToken || undefined}
                 autoComplete="one-time-code"
+                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.token])}
               />
+              {fieldErrors[FIELD_NAMES.token] && (
+                <span className="font-normal text-destructive text-xs">
+                  {fieldErrors[FIELD_NAMES.token]}
+                </span>
+              )}
             </label>
           )}
 
@@ -193,7 +262,13 @@ export function Identity() {
                 type="password"
                 name={FIELD_NAMES.password}
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.password])}
               />
+              {fieldErrors[FIELD_NAMES.password] && (
+                <span className="font-normal text-destructive text-xs">
+                  {fieldErrors[FIELD_NAMES.password]}
+                </span>
+              )}
             </label>
           )}
 
@@ -205,7 +280,13 @@ export function Identity() {
                 type="password"
                 name={FIELD_NAMES.newPassword}
                 autoComplete="new-password"
+                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.newPassword])}
               />
+              {fieldErrors[FIELD_NAMES.newPassword] && (
+                <span className="font-normal text-destructive text-xs">
+                  {fieldErrors[FIELD_NAMES.newPassword]}
+                </span>
+              )}
             </label>
           )}
 

@@ -36,6 +36,7 @@ export async function request<T>(
 ): Promise<T> {
   const response = await fetch(path, {
     method,
+    credentials: 'same-origin',
     headers: {
       [API_HEADERS.contentType]: API_HEADERS.json,
       ...(token ? { [API_HEADERS.authorizationTitle]: `${API_HEADERS.bearerPrefix}${token}` } : {}),

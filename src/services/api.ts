@@ -22,6 +22,7 @@ export function authorize(token: string) {
 
 const baseQuery = fetchBaseQuery({
   baseUrl: API_PATHS.base,
+  credentials: 'same-origin',
   prepareHeaders(headers) {
     if (accessToken) {
       headers.set(API_HEADERS.authorization, `${API_HEADERS.bearerPrefix}${accessToken}`)

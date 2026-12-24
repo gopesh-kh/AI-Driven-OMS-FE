@@ -16,7 +16,7 @@ it('sends sign-up details without an invitation code', async () => {
     expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({
-        alias: 'newuser',
+        username: 'newuser',
         email: 'newuser@example.test',
         password: 'StrongPass!123',
       }),

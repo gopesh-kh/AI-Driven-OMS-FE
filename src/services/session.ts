@@ -42,10 +42,10 @@ export async function request<T>(
 }
 
 export const auth = {
-  login: (alias: string, password: string) =>
-    request<Session>(`${API_PATHS.authRoot}${API_PATHS.authLogin}`, { alias, password }),
-  register: (alias: string, email: string, password: string) =>
-    request<void>(`${API_PATHS.authRoot}${API_PATHS.authRegister}`, { alias, email, password }),
+  login: (username: string, password: string) =>
+    request<Session>(`${API_PATHS.authRoot}${API_PATHS.authLogin}`, { username, password }),
+  register: (username: string, email: string, password: string) =>
+    request<void>(`${API_PATHS.authRoot}${API_PATHS.authRegister}`, { username, email, password }),
   forgotPassword: (email: string) =>
     request<ForgotPasswordResult>(`${API_PATHS.authRoot}${API_PATHS.authForgotPassword}`, {
       email,

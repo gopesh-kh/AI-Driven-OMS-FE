@@ -47,10 +47,10 @@ export function Identity() {
 
     try {
       if (mode === 'signup') {
-        const alias = String(form.get(FIELD_NAMES.alias) ?? '')
+        const username = String(form.get(FIELD_NAMES.username) ?? '')
         const email = String(form.get(FIELD_NAMES.email) ?? '')
         const password = String(form.get(FIELD_NAMES.password) ?? '')
-        await auth.register(alias, email, password)
+        await auth.register(username, email, password)
         switchMode('login', COPY.signUpSuccess)
         return
       }
@@ -74,9 +74,9 @@ export function Identity() {
         return
       }
 
-      const alias = String(form.get(FIELD_NAMES.alias) ?? '')
+      const username = String(form.get(FIELD_NAMES.username) ?? '')
       const password = String(form.get(FIELD_NAMES.password) ?? '')
-      applySession(await auth.login(alias, password))
+      applySession(await auth.login(username, password))
     } catch {
       setError(COPY.failed)
     } finally {
@@ -135,8 +135,8 @@ export function Identity() {
         <form key={mode} onSubmit={handleSubmit} className="grid gap-5">
           {(mode === 'login' || mode === 'signup') && (
             <label>
-              {COPY.alias}
-              <Input required name={FIELD_NAMES.alias} autoComplete="username" />
+              {COPY.username}
+              <Input required name={FIELD_NAMES.username} autoComplete="username" />
             </label>
           )}
 

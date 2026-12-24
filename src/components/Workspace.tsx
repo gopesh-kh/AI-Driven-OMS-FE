@@ -50,11 +50,10 @@ import { AiAssistant } from './AiAssistant'
 import { BrandLogo } from './BrandLogo'
 import { RefreshButton } from './RefreshButton'
 import { ThemeSwitch } from './ThemeSwitch'
-import { type ColumnDef } from '@tanstack/react-table'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
-import { DataTable } from './ui/data-table'
+import { DataTable, type DataTableColumnDef } from './ui/data-table'
 import { EmptyState } from './ui/empty-state'
 import { FieldError } from './ui/field-error'
 import { getStatusVariant, StatusBadge } from './ui/status-badge'
@@ -770,7 +769,7 @@ function PurchaseOrdersView({ session }: { session: Session }) {
                     )
                   },
                 },
-              ] satisfies ColumnDef<Record<string, unknown>, unknown>[]
+              ] satisfies DataTableColumnDef<Record<string, unknown>>[]
             }
           />
         )}
@@ -1111,7 +1110,7 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
                 emptyMessage={COPY.empty}
                 columns={Object.keys((data[0] as Record<string, unknown>) ?? {})
                   .filter(isVisibleColumn)
-                  .map((col): ColumnDef<Record<string, unknown>, unknown> => ({
+                  .map((col): DataTableColumnDef<Record<string, unknown>> => ({
                     accessorKey: col,
                     header: formatLabel(col),
                     cell: ({ getValue }) => renderCellValue(col, getValue()),

@@ -1,14 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { type ColumnDef } from '@tanstack/react-table'
 import { expect, it } from 'vitest'
-import { DataTable } from './data-table'
+import { DataTable, type DataTableColumnDef } from './data-table'
 
 interface SampleRow extends Record<string, unknown> {
   name: string
   quantity: number
 }
 
-const columns: ColumnDef<SampleRow, unknown>[] = [
+const columns: DataTableColumnDef<SampleRow>[] = [
   { accessorKey: 'name', header: 'Name' },
   { accessorKey: 'quantity', header: 'Quantity' },
 ]

@@ -1,11 +1,19 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  columnFilteringFeature,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  filterFn_includesString,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
+  tableFeatures,
+  useTable,
   type ColumnDef,
   type SortingState,
 } from '@tanstack/react-table'
@@ -15,9 +23,33 @@ import { Button } from './button'
 import { Input } from './input'
 import { cn } from '../../helpers/styles'
 
+const dataTableFeatures = tableFeatures({
+  rowSortingFeature,
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  filterFns: { includesString: filterFn_includesString },
+  sortFns: {
+    alphanumeric: sortFn_alphanumeric,
+    basic: sortFn_basic,
+    datetime: sortFn_datetime,
+    text: sortFn_text,
+  },
+})
+
+export type DataTableFeatures = typeof dataTableFeatures
+export type DataTableColumnDef<TData extends Record<string, unknown>> = ColumnDef<
+  DataTableFeatures,
+  TData,
+  unknown
+>
+
 export interface DataTableProps<TData extends Record<string, unknown>> {
   data: TData[]
-  columns: ColumnDef<TData, unknown>[]
+  columns: DataTableColumnDef<TData>[]
   searchPlaceholder?: string
   emptyMessage?: string
   defaultPageSize?: number
@@ -36,22 +68,19 @@ export function DataTable<TData extends Record<string, unknown>>({
   const safeData = useMemo(() => data, [data])
   const safeColumns = useMemo(() => columns, [columns])
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data: safeData,
     columns: safeColumns,
     state: { sorting, globalFilter },
-    initialState: { pagination: { pageSize: defaultPageSize } },
+    initialState: { pagination: { pageIndex: 0, pageSize: defaultPageSize } },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   })
 
   const filteredCount = table.getFilteredRowModel().rows.length
-  const pageIndex = table.getState().pagination.pageIndex
+  const pageIndex = table.state.pagination.pageIndex
+  const pageSize = table.state.pagination.pageSize
   const pageCount = Math.max(1, table.getPageCount())
 
   return (
@@ -113,12 +142,7 @@ export function DataTable<TData extends Record<string, unknown>>({
                           )}
                         >
                           <span>
-                            {
-                              flexRender(
-                                header.column.columnDef.header,
-                                header.getContext(),
-                              ) as ReactNode
-                            }
+                            <table.FlexRender header={header} />
                           </span>
                           {sortDir === 'asc' ? (
                             <ArrowUp className="size-3.5 text-primary" aria-hidden="true" />
@@ -129,7 +153,7 @@ export function DataTable<TData extends Record<string, unknown>>({
                           )}
                         </button>
                       ) : (
-                        flexRender(header.column.columnDef.header, header.getContext())
+                        <table.FlexRender header={header} />
                       )}
                     </th>
                   )
@@ -150,9 +174,9 @@ export function DataTable<TData extends Record<string, unknown>>({
             ) : (
               table.getRowModel().rows.map((row) => (
                 <tr key={row.id} className="hover:bg-muted/40">
-                  {row.getVisibleCells().map((cell) => (
+                  {row.getAllCells().map((cell) => (
                     <td key={cell.id} className="whitespace-nowrap px-4 py-2.5">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      <table.FlexRender cell={cell} />
                     </td>
                   ))}
                 </tr>
@@ -167,7 +191,7 @@ export function DataTable<TData extends Record<string, unknown>>({
           <span>{TABLE_COPY.rowsPerPage}</span>
           <select
             aria-label={TABLE_COPY.rowsPerPage}
-            value={table.getState().pagination.pageSize}
+            value={pageSize}
             onChange={(event) => table.setPageSize(Number(event.target.value))}
             className="h-8 w-auto rounded-md border bg-card px-2 text-xs"
           >

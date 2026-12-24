@@ -39,9 +39,11 @@ import { cn } from '../helpers/styles'
 import { DashboardOverview } from './DashboardOverview'
 import { AiAssistant } from './AiAssistant'
 import { ThemeSwitch } from './ThemeSwitch'
+import { type ColumnDef } from '@tanstack/react-table'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
+import { DataTable } from './ui/data-table'
 
 const buildSlug = (title: string) => title.toLowerCase().replaceAll(' ', '-')
 
@@ -683,68 +685,74 @@ function PurchaseOrdersView({ session }: { session: Session }) {
         {orders.length === 0 ? (
           <p className="py-8 text-center text-muted-foreground text-sm">{COPY.empty}</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b bg-muted/60 text-muted-foreground text-xs">
-                <tr>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Order
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Supplier
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Product
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Location
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Qty (Rcvd / Ord)
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Total
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Status
-                  </th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {orders.map((order: PurchaseOrderRow) => (
-                  <tr key={order.id} className="hover:bg-muted/40">
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-primary">
-                      #PO-{order.id.slice(0, 6).toUpperCase()}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {supplierById.get(order.supplierId) ?? '—'}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {productById.get(order.productId) ?? '—'}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {siteById.get(order.siteId) ?? '—'}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {order.receivedQuantity} / {order.orderedQuantity}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">
-                      {formatCurrency(order.totalAmount)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
+          <DataTable
+            data={orders as unknown as Record<string, unknown>[]}
+            searchPlaceholder="Search purchase orders…"
+            emptyMessage={COPY.empty}
+            columns={
+              [
+                {
+                  accessorKey: 'id',
+                  header: 'Order',
+                  cell: ({ row }) => (
+                    <span className="font-medium text-primary">
+                      #PO-{String(row.original.id).slice(0, 6).toUpperCase()}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'supplier',
+                  accessorFn: (row) => supplierById.get(String(row.supplierId)) ?? '—',
+                  header: 'Supplier',
+                },
+                {
+                  id: 'product',
+                  accessorFn: (row) => productById.get(String(row.productId)) ?? '—',
+                  header: 'Product',
+                },
+                {
+                  id: 'location',
+                  accessorFn: (row) => siteById.get(String(row.siteId)) ?? '—',
+                  header: 'Location',
+                },
+                {
+                  id: 'quantity',
+                  accessorFn: (row) => `${row.receivedQuantity} / ${row.orderedQuantity}`,
+                  header: 'Qty (Rcvd / Ord)',
+                },
+                {
+                  accessorKey: 'totalAmount',
+                  header: 'Total',
+                  cell: ({ row }) => (
+                    <span className="font-semibold tabular-nums">
+                      {formatCurrency(Number(row.original.totalAmount))}
+                    </span>
+                  ),
+                },
+                {
+                  accessorKey: 'status',
+                  header: 'Status',
+                  cell: ({ row }) => {
+                    const status = String(row.original.status)
+                    return (
                       <span
                         className={cn(
                           'inline-flex rounded-md border px-2 py-0.5 font-medium text-xs',
-                          getStatusPillClasses(order.status),
+                          getStatusPillClasses(status),
                         )}
                       >
-                        {order.status}
+                        {status}
                       </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
+                    )
+                  },
+                },
+                {
+                  id: 'actions',
+                  header: 'Actions',
+                  enableSorting: false,
+                  cell: ({ row }) => {
+                    const order = row.original as unknown as PurchaseOrderRow
+                    return (
                       <div className="flex items-center gap-1.5">
                         {order.status === 'Draft' && (isAdmin || isBuyer) && (
                           <Button
@@ -797,12 +805,12 @@ function PurchaseOrdersView({ session }: { session: Session }) {
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    )
+                  },
+                },
+              ] satisfies ColumnDef<Record<string, unknown>, unknown>[]
+            }
+          />
         )}
       </CardContent>
     </Card>
@@ -1155,44 +1163,28 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
         )}
 
         {isSuccess && (
-          <section aria-live="polite" className="overflow-x-auto rounded-lg border">
+          <section aria-live="polite">
             {data == null ? (
-              <p className="p-4 text-sm">{COPY.save}</p>
+              <p className="rounded-lg border p-4 text-sm">{COPY.save}</p>
             ) : Array.isArray(data) && data.length === 0 ? (
-              <p className="p-6 text-center text-muted-foreground text-sm">{COPY.empty}</p>
+              <p className="rounded-lg border p-6 text-center text-muted-foreground text-sm">
+                {COPY.empty}
+              </p>
             ) : Array.isArray(data) ? (
-              <table className="w-full text-left text-sm">
-                <thead className="border-b bg-muted/60 text-muted-foreground text-xs">
-                  <tr>
-                    {Object.keys(data[0] ?? {})
-                      .filter(isVisibleColumn)
-                      .map((col) => (
-                        <th
-                          key={col}
-                          scope="col"
-                          className="whitespace-nowrap px-4 py-2.5 font-medium"
-                        >
-                          {formatLabel(col)}
-                        </th>
-                      ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {data.map((row, index) => (
-                    <tr key={row.id ?? index} className="hover:bg-muted/40">
-                      {Object.entries(row)
-                        .filter(([column]) => isVisibleColumn(column))
-                        .map(([column, value]) => (
-                          <td key={column} className="whitespace-nowrap px-4 py-2.5">
-                            {renderCellValue(column, value)}
-                          </td>
-                        ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DataTable
+                data={data as Record<string, unknown>[]}
+                searchPlaceholder={`Search ${operation.title.toLowerCase()}…`}
+                emptyMessage={COPY.empty}
+                columns={Object.keys((data[0] as Record<string, unknown>) ?? {})
+                  .filter(isVisibleColumn)
+                  .map((col): ColumnDef<Record<string, unknown>, unknown> => ({
+                    accessorKey: col,
+                    header: formatLabel(col),
+                    cell: ({ getValue }) => renderCellValue(col, getValue()),
+                  }))}
+              />
             ) : (
-              <dl className="grid gap-2 bg-muted/40 p-4 text-sm">
+              <dl className="grid gap-2 rounded-lg border bg-muted/40 p-4 text-sm">
                 {Object.entries(data)
                   .filter(([name]) => isVisibleColumn(name))
                   .map(([name, value]) => (

@@ -3,12 +3,16 @@ import { NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom
 import {
   Bell,
   Boxes,
+  ChevronDown,
+  ChevronRight,
   LayoutDashboard,
   LogOut,
+  Package,
   Plus,
   RefreshCw,
   Search,
   ShieldCheck,
+  ShoppingCart,
   Truck,
   Users,
   Warehouse,
@@ -33,6 +37,92 @@ import { Input } from './ui/input'
 
 const buildSlug = (title: string) => title.toLowerCase().replaceAll(' ', '-')
 
+interface NavGroupConfig {
+  id: string
+  label: string
+  icon: typeof Boxes
+  titles: readonly string[]
+}
+
+const NAV_GROUPS: readonly NavGroupConfig[] = [
+  {
+    id: 'inventory',
+    label: 'Inventory',
+    icon: Boxes,
+    titles: [
+      OPERATION_TITLES.stockBalances,
+      OPERATION_TITLES.stockLedger,
+      OPERATION_TITLES.openingStock,
+      OPERATION_TITLES.reserveStock,
+      OPERATION_TITLES.releaseStock,
+    ],
+  },
+  {
+    id: 'catalog',
+    label: 'Catalog',
+    icon: Package,
+    titles: [
+      OPERATION_TITLES.catalog,
+      OPERATION_TITLES.newProduct,
+      OPERATION_TITLES.editProduct,
+      OPERATION_TITLES.stockLimits,
+    ],
+  },
+  {
+    id: 'warehouses',
+    label: 'Warehouses',
+    icon: Warehouse,
+    titles: [
+      OPERATION_TITLES.warehouseDirectory,
+      OPERATION_TITLES.createSite,
+      OPERATION_TITLES.archiveSite,
+    ],
+  },
+  {
+    id: 'suppliers',
+    label: 'Suppliers',
+    icon: Truck,
+    titles: [
+      OPERATION_TITLES.supplierDirectory,
+      OPERATION_TITLES.newSupplier,
+      OPERATION_TITLES.editSupplier,
+      OPERATION_TITLES.addSupplierPrice,
+    ],
+  },
+  {
+    id: 'purchasing',
+    label: 'Purchasing',
+    icon: ShoppingCart,
+    titles: [
+      OPERATION_TITLES.purchaseOrders,
+      OPERATION_TITLES.newPurchaseOrder,
+      OPERATION_TITLES.submitPurchaseOrder,
+      OPERATION_TITLES.approvePurchaseOrder,
+      OPERATION_TITLES.sendPurchaseOrder,
+      OPERATION_TITLES.receivePurchaseOrder,
+      OPERATION_TITLES.returnPurchaseOrder,
+    ],
+  },
+  {
+    id: 'governance',
+    label: 'Rules & Approvals',
+    icon: ShieldCheck,
+    titles: [
+      OPERATION_TITLES.rulesDirectory,
+      OPERATION_TITLES.publishRule,
+      OPERATION_TITLES.evaluateRule,
+      OPERATION_TITLES.approvalQueue,
+      OPERATION_TITLES.decideApproval,
+    ],
+  },
+  {
+    id: 'administration',
+    label: 'Administration',
+    icon: Users,
+    titles: [OPERATION_TITLES.userDirectory, OPERATION_TITLES.changeAccess],
+  },
+]
+
 function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
   if (!rawValue) {
     return null
@@ -49,38 +139,20 @@ function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
   return typeof rawValue === 'string' ? rawValue.trim() : rawValue
 }
 
-function getIcon(title: string) {
-  if (title.includes('Warehouse') || title.includes('site')) return Warehouse
-  if (title.includes('Supplier')) return Truck
-  if (title.includes('User') || title.includes('Role')) return Users
-  if (title.includes('Rule') || title.includes('Approval')) return ShieldCheck
-  return Boxes
-}
-
-function getGroup(title: string): 'main' | 'governance' | 'system' {
-  if (
-    title === OPERATION_TITLES.rulesDirectory ||
-    title === OPERATION_TITLES.publishRule ||
-    title === OPERATION_TITLES.evaluateRule ||
-    title === OPERATION_TITLES.approvalQueue ||
-    title === OPERATION_TITLES.decideApproval
-  ) {
-    return 'governance'
-  }
-  if (
-    title === OPERATION_TITLES.userDirectory ||
-    title === OPERATION_TITLES.changeAccess ||
-    title === OPERATION_TITLES.createSite ||
-    title === OPERATION_TITLES.archiveSite
-  ) {
-    return 'system'
-  }
-  return 'main'
+function findGroupIdForSlug(slug: string | undefined): string | null {
+  if (!slug) return null
+  const group = NAV_GROUPS.find((entry) => entry.titles.some((title) => buildSlug(title) === slug))
+  return group?.id ?? null
 }
 
 export function Workspace({ session, onLogout }: { session: Session; onLogout?: () => void }) {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(() => {
+    const match = window.location.pathname.match(/\/task\/([^/]+)/)
+    return findGroupIdForSlug(match?.[1]) ?? 'inventory'
+  })
+
   const { data: approvals = [] } = inventoryApi.useApprovalsQuery()
   const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery()
   const pendingCount = approvals.filter((item) => item.status === 'Pending').length
@@ -89,18 +161,21 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
     (action) =>
       session.role === ROLES.administrator || action.roles.includes(session.role as AccessRole),
   )
+  const availableByTitle = new Map(available.map((action) => [action.title, action]))
 
-  const filtered = search.trim()
-    ? available.filter((action) => action.title.toLowerCase().includes(search.toLowerCase()))
-    : available
+  const normalizedSearch = search.trim().toLowerCase()
 
-  const groups: Array<{ key: 'main' | 'governance' | 'system'; label: string }> = [
-    { key: 'main', label: DASHBOARD_COPY.mainSection },
-    { key: 'governance', label: DASHBOARD_COPY.governanceSection },
-    { key: 'system', label: DASHBOARD_COPY.systemSection },
-  ]
+  const navigateToTitle = (title: string) => {
+    const groupId = findGroupIdForSlug(buildSlug(title))
+    if (groupId) {
+      setExpandedGroup(groupId)
+    }
+    navigate(buildTaskPath(buildSlug(title)))
+  }
 
-  const navigateToTitle = (title: string) => navigate(buildTaskPath(buildSlug(title)))
+  const handleToggleGroup = (groupId: string) => {
+    setExpandedGroup((current) => (current === groupId ? null : groupId))
+  }
 
   const handleSync = () => {
     void inventoryApi.util.invalidateTags([])
@@ -112,7 +187,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
       {/* Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar md:flex">
         <div className="flex items-center gap-3 px-4 py-4">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-primary font-bold text-primary-foreground shadow-sm">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <Boxes className="size-5" />
           </div>
           <div className="min-w-0">
@@ -133,75 +208,101 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           </div>
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-          <div>
-            <p className="mb-1.5 px-2.5 font-semibold text-[11px] text-muted-foreground tracking-wider">
-              {DASHBOARD_COPY.mainSection}
-            </p>
-            <NavLink
-              to={ROUTES.home}
-              end
-              className={({ isActive }) =>
-                cn(
-                  'relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors',
-                  isActive
-                    ? 'border bg-card text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                )
-              }
-            >
-              <LayoutDashboard className="size-4 shrink-0" />
-              <span>{DASHBOARD_COPY.dashboardNav}</span>
-            </NavLink>
-          </div>
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+          <p className="mb-1.5 px-2.5 font-semibold text-[11px] text-muted-foreground tracking-wider">
+            {DASHBOARD_COPY.mainSection}
+          </p>
+          <NavLink
+            to={ROUTES.home}
+            end
+            onClick={() => setExpandedGroup(null)}
+            className={({ isActive }) =>
+              cn(
+                'mb-2 flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors',
+                isActive
+                  ? 'border bg-card text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )
+            }
+          >
+            <LayoutDashboard className="size-4 shrink-0" />
+            <span>{DASHBOARD_COPY.dashboardNav}</span>
+          </NavLink>
 
-          {groups.map(({ key, label }) => {
-            const items = filtered.filter((action) => getGroup(action.title) === key)
-            if (items.length === 0) return null
+          {NAV_GROUPS.map((group) => {
+            const groupItems = group.titles
+              .map((title) => availableByTitle.get(title))
+              .filter((item): item is Operation => Boolean(item))
+              .filter(
+                (item) =>
+                  !normalizedSearch ||
+                  item.title.toLowerCase().includes(normalizedSearch) ||
+                  group.label.toLowerCase().includes(normalizedSearch),
+              )
+
+            if (groupItems.length === 0) return null
+
+            const isOpen = normalizedSearch.length > 0 || expandedGroup === group.id
+            const GroupIcon = group.icon
+            const groupBadge =
+              group.id === 'governance' && pendingCount > 0
+                ? pendingCount
+                : group.id === 'purchasing' && purchaseOrders.length > 0
+                  ? purchaseOrders.length
+                  : null
+
             return (
-              <div key={key}>
-                {key !== 'main' && (
-                  <p className="mb-1.5 px-2.5 font-semibold text-[11px] text-muted-foreground tracking-wider">
-                    {label}
-                  </p>
-                )}
-                <div className="grid gap-0.5">
-                  {items.map((action) => {
-                    const Icon = getIcon(action.title)
-                    const badge =
-                      action.title === OPERATION_TITLES.approvalQueue && pendingCount > 0
-                        ? pendingCount
-                        : action.title === OPERATION_TITLES.purchaseOrders &&
-                            purchaseOrders.length > 0
-                          ? purchaseOrders.length
-                          : null
+              <div key={group.id} className="grid gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleToggleGroup(group.id)}
+                  aria-expanded={isOpen}
+                  className={cn(
+                    'flex w-full items-center justify-between rounded-lg px-2.5 py-2 font-medium text-sm transition-colors',
+                    isOpen
+                      ? 'bg-primary-soft/70 text-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <GroupIcon className={cn('size-4 shrink-0', isOpen && 'text-primary')} />
+                    <span className="truncate">{group.label}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {groupBadge !== null && (
+                      <span className="inline-flex size-5 items-center justify-center rounded-full bg-destructive font-semibold text-[10px] text-destructive-foreground">
+                        {groupBadge}
+                      </span>
+                    )}
+                    {isOpen ? (
+                      <ChevronDown className="size-3.5 text-muted-foreground" />
+                    ) : (
+                      <ChevronRight className="size-3.5 text-muted-foreground" />
+                    )}
+                  </span>
+                </button>
 
-                    return (
+                {isOpen && (
+                  <div className="ml-4 grid gap-0.5 border-border/80 border-l pl-2.5 py-1">
+                    {groupItems.map((action) => (
                       <NavLink
                         key={action.title}
                         to={buildTaskPath(buildSlug(action.title))}
+                        onClick={() => setExpandedGroup(group.id)}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors',
+                            'rounded-md px-2.5 py-1.5 text-xs transition-colors',
                             isActive
-                              ? 'border bg-card font-medium text-foreground shadow-xs'
+                              ? 'bg-card font-semibold text-primary shadow-xs border'
                               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                           )
                         }
                       >
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <Icon className="size-4 shrink-0" />
-                          <span className="truncate">{action.title}</span>
-                        </span>
-                        {badge !== null && (
-                          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive font-semibold text-[10px] text-destructive-foreground">
-                            {badge}
-                          </span>
-                        )}
+                        {action.title}
                       </NavLink>
-                    )
-                  })}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )
           })}
@@ -209,7 +310,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
 
         {/* User profile footer */}
         <div className="border-t p-3">
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-card p-2.5 border">
+          <div className="flex items-center justify-between gap-2 rounded-xl border bg-card p-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft font-semibold text-primary text-xs">
                 {session.role.slice(0, 2).toUpperCase()}
@@ -252,7 +353,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
               <Bell className="size-3.5" />
               <span>{DASHBOARD_COPY.alertsButton}</span>
               {pendingCount > 0 && (
-                <span className="ml-0.5 rounded-full bg-destructive px-1.5 py-0.2 font-semibold text-[10px] text-destructive-foreground">
+                <span className="ml-0.5 rounded-full bg-destructive px-1.5 font-semibold text-[10px] text-destructive-foreground">
                   {pendingCount}
                 </span>
               )}
@@ -307,6 +408,15 @@ function OperationForm({ operation }: { operation: Operation }) {
   const [execute, { data, error, isLoading, isSuccess }] = inventoryApi.useExecuteMutation()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
 
+  const isAutoFetchQuery =
+    operation.method === HTTP_METHODS.get && Object.keys(operation.fields).length === 0
+
+  useEffect(() => {
+    if (isAutoFetchQuery) {
+      void execute({ path: operation.path, method: operation.method })
+    }
+  }, [execute, isAutoFetchQuery, operation.method, operation.path])
+
   useEffect(() => {
     if (error) {
       const message =
@@ -318,10 +428,10 @@ function OperationForm({ operation }: { operation: Operation }) {
   }, [error])
 
   useEffect(() => {
-    if (isSuccess) {
+    if (isSuccess && !isAutoFetchQuery) {
       toast.success(COPY.save)
     }
-  }, [isSuccess])
+  }, [isAutoFetchQuery, isSuccess])
 
   function clearFieldError(key: string) {
     setFieldErrors((previous) => {
@@ -367,63 +477,82 @@ function OperationForm({ operation }: { operation: Operation }) {
 
   return (
     <Card className="min-w-0">
-      <CardHeader className="border-b">
+      <CardHeader className="flex flex-row items-center justify-between border-b">
         <CardTitle>{operation.title}</CardTitle>
+        {isAutoFetchQuery && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isLoading}
+            onClick={() => void execute({ path: operation.path, method: operation.method })}
+          >
+            <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} />
+            <span>{DASHBOARD_COPY.syncButton}</span>
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="grid gap-5 pt-5">
-        <form noValidate onSubmit={handleRun} className="grid gap-4 sm:grid-cols-2">
-          {Object.entries(operation.fields).map(([key, type]) => {
-            const choices =
-              type === FIELD_TYPES.site
-                ? sites.map((site) => [site.id, `${site.kind} · ${site.name}`])
-                : type === FIELD_TYPES.boolean
-                  ? [
-                      [COPY.booleanTrue, COPY.booleanTrue],
-                      [COPY.booleanFalse, COPY.booleanFalse],
-                    ]
-                  : type.includes('|')
-                    ? type.split('|').map((option) => [option, option])
-                    : null
+        {!isAutoFetchQuery && (
+          <form noValidate onSubmit={handleRun} className="grid gap-4 sm:grid-cols-2">
+            {Object.entries(operation.fields).map(([key, type]) => {
+              const choices =
+                type === FIELD_TYPES.site
+                  ? sites.map((site) => [site.id, `${site.kind} · ${site.name}`])
+                  : type === FIELD_TYPES.boolean
+                    ? [
+                        [COPY.booleanTrue, COPY.booleanTrue],
+                        [COPY.booleanFalse, COPY.booleanFalse],
+                      ]
+                    : type.includes('|')
+                      ? type.split('|').map((option) => [option, option])
+                      : null
 
-            return (
-              <label key={key}>
-                {formatLabel(key)}
-                {choices ? (
-                  <select
-                    name={key}
-                    aria-invalid={Boolean(fieldErrors[key])}
-                    onChange={() => clearFieldError(key)}
-                  >
-                    <option value="">{COPY.none}</option>
-                    {choices.map(([value, text]) => (
-                      <option key={value} value={value}>
-                        {text}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <Input
-                    name={key}
-                    type={type === FIELD_TYPES.number ? 'number' : 'text'}
-                    step="any"
-                    aria-invalid={Boolean(fieldErrors[key])}
-                    onChange={() => clearFieldError(key)}
-                  />
-                )}
-                {fieldErrors[key] && (
-                  <span className="font-normal text-destructive text-xs">{fieldErrors[key]}</span>
-                )}
-              </label>
-            )
-          })}
-          <Button className="self-end sm:w-fit" disabled={isLoading}>
-            {isLoading ? COPY.loading : operation.title}
-          </Button>
-        </form>
+              return (
+                <label key={key}>
+                  {formatLabel(key)}
+                  {choices ? (
+                    <select
+                      name={key}
+                      aria-invalid={Boolean(fieldErrors[key])}
+                      onChange={() => clearFieldError(key)}
+                    >
+                      <option value="">{COPY.none}</option>
+                      {choices.map(([value, text]) => (
+                        <option key={value} value={value}>
+                          {text}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <Input
+                      name={key}
+                      type={type === FIELD_TYPES.number ? 'number' : 'text'}
+                      step="any"
+                      aria-invalid={Boolean(fieldErrors[key])}
+                      onChange={() => clearFieldError(key)}
+                    />
+                  )}
+                  {fieldErrors[key] && (
+                    <span className="font-normal text-destructive text-xs">{fieldErrors[key]}</span>
+                  )}
+                </label>
+              )
+            })}
+            <Button className="self-end sm:w-fit" disabled={isLoading}>
+              {isLoading ? COPY.loading : operation.title}
+            </Button>
+          </form>
+        )}
 
         {Object.keys(fieldErrors).length > 0 && (
           <p role="alert" className="text-destructive text-sm">
             {VALIDATION_MESSAGES.fixHighlightedFields}
+          </p>
+        )}
+
+        {isLoading && isAutoFetchQuery && (
+          <p role="status" className="text-muted-foreground text-sm">
+            {COPY.loading}
           </p>
         )}
 
@@ -459,7 +588,7 @@ function OperationForm({ operation }: { operation: Operation }) {
                   {data.map((row, index) => (
                     <tr key={row.id ?? index} className="hover:bg-muted/40">
                       {Object.values(row).map((value, cellIndex) => (
-                        <td key={cellIndex} className="max-w-xs truncate px-4 py-2.5">
+                        <td key={cellIndex} className="whitespace-nowrap px-4 py-2.5">
                           {typeof value === 'object' ? JSON.stringify(value) : String(value)}
                         </td>
                       ))}

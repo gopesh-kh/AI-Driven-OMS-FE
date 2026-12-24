@@ -11,6 +11,16 @@ export interface Operation {
 }
 
 const INVENTORY_WRITE_ROLES: readonly AccessRole[] = [ROLES.warehouseManager]
+const RULE_KIND_OPTIONS = [
+  'StockThreshold',
+  'CreditLimit',
+  'BackOrderPolicy',
+  'PoDuplicationWindowHours',
+  'PoApprovalAmount',
+  'ReceiptTolerancePercent',
+  'TransferSlaHours',
+  'CountVariancePercent',
+].join('|')
 
 export const actions: Operation[] = [
   {
@@ -154,5 +164,55 @@ export const actions: Operation[] = [
       [FIELD_NAMES.reference]: FIELD_TYPES.text,
     },
     roles: INVENTORY_WRITE_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.rulesDirectory,
+    method: HTTP_METHODS.get,
+    path: API_PATHS.rules,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.publishRule,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.rules,
+    fields: {
+      [FIELD_NAMES.kind]: RULE_KIND_OPTIONS,
+      [FIELD_NAMES.threshold]: FIELD_TYPES.number,
+      [FIELD_NAMES.unit]: FIELD_TYPES.text,
+      [FIELD_NAMES.description]: FIELD_TYPES.text,
+    },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.evaluateRule,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.rulesEvaluate,
+    fields: {
+      [FIELD_NAMES.kind]: RULE_KIND_OPTIONS,
+      [FIELD_NAMES.value]: FIELD_TYPES.number,
+      [FIELD_NAMES.referenceId]: FIELD_TYPES.text,
+      [FIELD_NAMES.warehouseId]: FIELD_TYPES.site,
+    },
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.approvalQueue,
+    method: HTTP_METHODS.get,
+    path: API_PATHS.rulesApprovals,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.decideApproval,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.rulesDecide,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.approve]: FIELD_TYPES.boolean,
+      [FIELD_NAMES.reason]: FIELD_TYPES.text,
+      [FIELD_NAMES.expectedRuleVersion]: FIELD_TYPES.number,
+    },
+    roles: [],
   },
 ]

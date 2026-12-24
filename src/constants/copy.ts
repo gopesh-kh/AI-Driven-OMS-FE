@@ -61,6 +61,11 @@ export const OPERATION_TITLES = {
   openingStock: 'Opening stock',
   reserveStock: 'Reserve stock',
   releaseStock: 'Release stock',
+  rulesDirectory: 'Rules directory',
+  publishRule: 'Publish rule',
+  evaluateRule: 'Evaluate rule',
+  approvalQueue: 'Approval queue',
+  decideApproval: 'Decide approval',
 } as const
 
 export const FIELD_TYPES = {
@@ -95,6 +100,14 @@ export const FIELD_NAMES = {
   siteId: 'siteId',
   quantity: 'quantity',
   reference: 'reference',
+  kind: 'kind',
+  threshold: 'threshold',
+  description: 'description',
+  value: 'value',
+  referenceId: 'referenceId',
+  approve: 'approve',
+  reason: 'reason',
+  expectedRuleVersion: 'expectedRuleVersion',
 } as const
 
 export const formatLabel = (key: string) =>

@@ -44,6 +44,10 @@ export const API_PATHS = {
   inventoryOpening: 'inventory/opening',
   inventoryReserve: 'inventory/reserve',
   inventoryRelease: 'inventory/release',
+  rules: 'rules',
+  rulesEvaluate: 'rules/evaluate',
+  rulesApprovals: 'rules/approvals',
+  rulesDecide: 'rules/approvals/:id/decide',
 } as const
 
 export const API_TAGS = {

@@ -1,24 +1,99 @@
-# Inventory UI
+# Inventory UI (`AI-Driven-OMS-FE`)
 
-Use Node 24.24.0 and npm 11.21.3. Start the backend on port 5180. In PowerShell from the frontend root run
+Frontend web app for AI-driven multi-warehouse inventory management, built with **React 19**, **Vite 8**, **TypeScript**, **Tailwind CSS v4**, **shadcn/ui**, **RTK Query**, **React Router DOM**, and **TanStack** (`Table v9`, `Charts`, `Form`, `AI`).
+
+---
+
+## 1. Prerequisites
+
+- **Node.js `24.24.0`** (or compatible) and **npm `11.21.3`**
+- Running backend API (`AI-Driven-OMS-BE`) on **http://localhost:5180**
+
+Verify your versions:
 
 ```powershell
+node -v
+npm -v
+```
+
+---
+
+## 2. Quick Local Setup
+
+Open PowerShell in the `AI-Driven-OMS-FE` folder and run:
+
+```powershell
+# 1. Create your local environment file (points Vite proxy to port 5180)
 if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+
+# 2. Install dependencies and activate Git pre-commit hooks
 npm ci
-npm run check
+
+# 3. Start the dev server
 npm run dev
 ```
 
-Open [the setup screen](http://localhost:5173). Check that the API and SQL Server show Connected. Toggle dark mode and reload. If disconnected, verify API_TARGET in .env.local and restart Vite. Production expects the API on the same origin under /api. Keep secrets out of frontend settings.
+Open **http://localhost:5173** in your browser.
 
-Use npm run format to apply Prettier. npm run check validates formatting, ESLint, Vitest, strict TypeScript and the Vite build. Scripts invoke Node directly to support Windows folders containing an ampersand. TypeScript 6.0 matches the installed ESLint parser.
+> Keep secrets out of frontend environment files. Production expects the API on the same origin under `/api`.
 
-## Before committing
+---
 
-Run npm ci after cloning. The prepare script sets this repository’s Git hooks path to .githooks. Run npm run prepare to reactivate it. Node must be on the Git client's PATH.
+## 3. Signing In
 
-The hook formats staged files with Prettier and stages fixes. It runs npm run check against the staged snapshot, including ESLint, Vitest, TypeScript and the Vite production build. Failures block the commit. Deletion-only commits run the checks on the working tree. Run git hook run pre-commit to test manually.
-TypeScript 7.1.2 runs via the typescript-compiler alias for build, typecheck and commit validation. The typescript package remains at 6.0 for the ESLint parser. Use npm run typecheck instead of npx tsc.
-Run npm run dev once. Save React components for Fast Refresh. Vite reloads the page for incompatible module changes and restarts the server for bootstrap or configuration changes. Fix syntax errors and save again.
-Sign in with the admin initialized in the backend README. For invited users select Use an invitation and enter the single-use code.
-Theme tokens for light and dark modes are in src/theme/theme.css. Update --brand-hue once for both modes. UI components use shadcn/ui. Router task routes share the RTK Query inventory API. Local agent context is ignored by Git.
+1. Open http://localhost:5173.
+2. **Existing account:** Enter your `username` and `password`.
+3. **New user:** Click **Need an account? Sign up** to create an account (default read-only **`Auditor`** role). An **Administrator** can upgrade your role from **Administration → Role management**.
+4. **Forgot password:** Click **Forgot your password?**, enter your email, and in `Local` mode use the prefilled reset token to choose a new password.
+
+---
+
+## 4. What Is Included
+
+- **Overview Dashboard** with live KPIs, supply chain health bars, **TanStack Charts** grouped bar chart, and searchable **Recent purchase orders** table.
+- **Data Tables (`@tanstack/react-table` v9)** across every view with live resolved-name search, column sorting, and pagination.
+- **Floating AI Assistant** bubble in the bottom-right corner powered by **TanStack Form** and the backend's free local rule engine.
+- **Theme Switch (Light / Dark):** All colors are driven from a single `--palette-*` / `--brand-hue` block in `src/theme/theme.css`.
+- **Shared UI Components & Constants:** Common `StatusBadge`, `EmptyState`, `FieldError`, `BrandLogo`, `RefreshButton`, and feature-scoped constants under `src/constants/`.
+
+---
+
+## 5. Common Developer Commands
+
+| Task | Command |
+| --- | --- |
+| Start dev server | `npm run dev` |
+| Format with Prettier | `npm run format` |
+| Full validation (Prettier + ESLint + Vitest + TypeScript + Build) | `npm run check` |
+| Run tests only | `npm test` |
+| Typecheck only | `npm run typecheck` |
+| Lint only (zero warnings allowed) | `npm run lint` |
+| Production build | `npm run build` |
+| Re-enable Git pre-commit hooks | `npm run prepare` |
+
+> **Why scripts call `node` directly:** This ensures commands work cleanly on Windows paths containing `&` (like `L&C`). Use `npm run typecheck` instead of `npx tsc`.
+
+---
+
+## 6. Before Committing
+
+The `.githooks/pre-commit` hook runs automatically on every commit:
+1. Formats staged files with **Prettier**
+2. Runs **`npm run check`** (Prettier check, ESLint `--max-warnings 0`, Vitest, TypeScript, and Vite production build)
+
+If any check fails, the commit is blocked until fixed. To run the hook manually:
+
+```powershell
+git hook run pre-commit
+```
+
+---
+
+## 7. Quick Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| API / SQL shows disconnected | Make sure `AI-Driven-OMS-BE` is running on port `5180` and verify `API_TARGET` in `.env.local`, then restart `npm run dev` |
+| `git commit` hook fails with Node not found | Ensure Node.js is on your Git client's `PATH` and run `npm run prepare` |
+| Want to change the entire app's theme color | Edit `--brand-hue` once in `src/theme/theme.css` (updates both light and dark modes) |
+| Need a clean install | Delete `node_modules` and run `npm ci` |

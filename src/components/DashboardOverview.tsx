@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { AlertTriangle, ArrowUpRight, X } from 'lucide-react'
 import { inventoryApi, type PurchaseOrderRow } from '../services/api'
 import { DASHBOARD_COPY } from '../constants/dashboard'
+import { A11Y_COPY } from '../constants/accessibility'
 import { OPERATION_TITLES } from '../constants/copy'
+import { formatCurrency, formatNumber, formatPercent } from '../helpers/formatters'
 import { cn } from '../helpers/styles'
 
 interface DashboardOverviewProps {
@@ -122,15 +124,10 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
     },
   ]
 
-  const formatMoney = (value: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 0,
-    }).format(value)
-
   return (
     <div className="grid gap-5">
+      <p className="text-muted-foreground text-sm">{A11Y_COPY.welcomeTagline}</p>
+
       {!alertDismissed && pendingApprovals.length > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary-soft px-4 py-2.5 text-sm">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -166,7 +163,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
       <section className="grid overflow-hidden rounded-xl border bg-card sm:grid-cols-2 lg:grid-cols-4">
         <KpiCell
           label={DASHBOARD_COPY.kpiOnHand}
-          value={totalOnHand.toLocaleString()}
+          value={formatNumber(totalOnHand)}
           trend={DASHBOARD_COPY.kpiInventoryTrend}
           positive
         />
@@ -201,16 +198,16 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
               <h3 className="font-semibold text-base">{DASHBOARD_COPY.chartTitle}</h3>
               <div className="mt-3 flex flex-wrap items-center gap-6">
                 <div>
-                  <p className="font-bold text-2xl tracking-tight">
-                    {totalOnHand.toLocaleString()}
-                  </p>
+                  <p className="font-bold text-2xl tracking-tight">{formatNumber(totalOnHand)}</p>
                   <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
                     <span className="inline-block size-2 rounded-sm bg-primary" />
                     {DASHBOARD_COPY.chartSubtitleRevenue}
                   </p>
                 </div>
                 <div className="border-l pl-6">
-                  <p className="font-bold text-2xl tracking-tight">{formatMoney(totalPoValue)}</p>
+                  <p className="font-bold text-2xl tracking-tight">
+                    {formatCurrency(totalPoValue)}
+                  </p>
                   <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
                     <span className="inline-block size-2 rounded-sm bg-primary-soft" />
                     {DASHBOARD_COPY.chartSubtitleCost} ({totalOrderedQty})
@@ -272,7 +269,9 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
               <div key={metric.label} className="grid gap-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-foreground/85">{metric.label}</span>
-                  <span className="font-medium text-muted-foreground">{metric.value}%</span>
+                  <span className="font-medium text-muted-foreground">
+                    {formatPercent(metric.value)}
+                  </span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-muted">
                   <div
@@ -326,7 +325,9 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                     <td className="px-5 py-3.5">{siteNameById.get(order.siteId) ?? '—'}</td>
                     <td className="px-5 py-3.5">{order.orderedQuantity}</td>
                     <td className="px-5 py-3.5">{order.receivedQuantity}</td>
-                    <td className="px-5 py-3.5 font-semibold">{formatMoney(order.totalAmount)}</td>
+                    <td className="px-5 py-3.5 font-semibold">
+                      {formatCurrency(order.totalAmount)}
+                    </td>
                     <td className="px-5 py-3.5">
                       <span
                         className={cn(

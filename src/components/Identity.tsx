@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { auth, type Session } from '../services/session'
 import { authorize, inventoryApi, store } from '../services/api'
+import { toast } from '../services/toast'
 import { COPY, FIELD_NAMES } from '../constants/copy'
 import { Workspace } from './Workspace'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
@@ -51,6 +52,7 @@ export function Identity() {
         const email = String(form.get(FIELD_NAMES.email) ?? '')
         const password = String(form.get(FIELD_NAMES.password) ?? '')
         await auth.register(username, email, password)
+        toast.success(COPY.signUpSuccess)
         switchMode('login', COPY.signUpSuccess)
         return
       }
@@ -60,7 +62,13 @@ export function Identity() {
         const result = await auth.forgotPassword(email)
         setResetEmail(email)
         setPrefilledToken(result.resetToken ?? '')
-        switchMode('reset', result.resetToken ? COPY.localResetTokenHint : COPY.forgotPasswordSent)
+        const message = result.resetToken ? COPY.localResetTokenHint : COPY.forgotPasswordSent
+        if (result.resetToken) {
+          toast.warning(message)
+        } else {
+          toast.info(message)
+        }
+        switchMode('reset', message)
         return
       }
 
@@ -70,6 +78,7 @@ export function Identity() {
         const newPassword = String(form.get(FIELD_NAMES.newPassword) ?? '')
         await auth.resetPassword(email, token, newPassword)
         setPrefilledToken('')
+        toast.success(COPY.passwordResetSuccess)
         switchMode('login', COPY.passwordResetSuccess)
         return
       }
@@ -77,8 +86,11 @@ export function Identity() {
       const username = String(form.get(FIELD_NAMES.username) ?? '')
       const password = String(form.get(FIELD_NAMES.password) ?? '')
       applySession(await auth.login(username, password))
-    } catch {
-      setError(COPY.failed)
+      toast.success(COPY.login)
+    } catch (caught) {
+      const message = caught instanceof Error && caught.message ? caught.message : COPY.failed
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(false)
     }
@@ -94,8 +106,16 @@ export function Identity() {
             onClick={() =>
               auth
                 .logout()
-                .then(() => applySession(null))
-                .catch(() => setError(COPY.failed))
+                .then(() => {
+                  applySession(null)
+                  toast.info(COPY.logout)
+                })
+                .catch((caught) => {
+                  const message =
+                    caught instanceof Error && caught.message ? caught.message : COPY.failed
+                  setError(message)
+                  toast.error(message)
+                })
             }
           >
             {COPY.logout}

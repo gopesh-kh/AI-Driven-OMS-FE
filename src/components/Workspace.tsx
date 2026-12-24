@@ -1,7 +1,8 @@
-import { type FormEvent } from 'react'
+import { useEffect, type FormEvent } from 'react'
 import { NavLink, Route, Routes, useParams } from 'react-router-dom'
 import { type Session } from '../services/session'
 import { inventoryApi } from '../services/api'
+import { toast } from '../services/toast'
 import { actions, type Operation } from '../services/operations'
 import { COPY, FIELD_NAMES, FIELD_TYPES, formatLabel } from '../constants/copy'
 import { HTTP_METHODS } from '../constants/api'
@@ -76,6 +77,22 @@ function Task({ available }: { available: Operation[] }) {
 function OperationForm({ operation }: { operation: Operation }) {
   const { data: sites = [] } = inventoryApi.useSitesQuery()
   const [execute, { data, error, isLoading, isSuccess }] = inventoryApi.useExecuteMutation()
+
+  useEffect(() => {
+    if (error) {
+      const message =
+        'data' in error && typeof error.data === 'object' && error.data && 'title' in error.data
+          ? String(error.data.title)
+          : COPY.failed
+      toast.error(message)
+    }
+  }, [error])
+
+  useEffect(() => {
+    if (isSuccess) {
+      toast.success(COPY.save)
+    }
+  }, [isSuccess])
 
   function handleRun(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -12,6 +12,22 @@ export interface ForgotPasswordResult {
   resetToken?: string | null
 }
 
+interface ProblemResponse {
+  title?: string
+  errors?: Record<string, string[]>
+}
+
+export function extractProblemMessage(problem: ProblemResponse | null, fallback: string) {
+  if (problem?.errors) {
+    const fieldMessages = Object.values(problem.errors).flat().filter(Boolean)
+    if (fieldMessages.length > 0) {
+      return fieldMessages.join(' ')
+    }
+  }
+
+  return problem?.title || fallback
+}
+
 export async function request<T>(
   path: string,
   body?: unknown,
@@ -28,13 +44,13 @@ export async function request<T>(
   })
 
   if (!response.ok) {
-    const problem = await response.json().catch(() => null)
+    const problem = (await response.json().catch(() => null)) as ProblemResponse | null
     const message =
       response.status === HTTP_STATUS.unauthorized
         ? COPY.sessionExpired
         : response.status === HTTP_STATUS.forbidden
           ? COPY.accessDenied
-          : (problem?.title ?? COPY.requestFailed)
+          : extractProblemMessage(problem, COPY.requestFailed)
     throw new Error(message)
   }
 
@@ -45,7 +61,11 @@ export const auth = {
   login: (username: string, password: string) =>
     request<Session>(`${API_PATHS.authRoot}${API_PATHS.authLogin}`, { username, password }),
   register: (username: string, email: string, password: string) =>
-    request<void>(`${API_PATHS.authRoot}${API_PATHS.authRegister}`, { username, email, password }),
+    request<void>(`${API_PATHS.authRoot}${API_PATHS.authRegister}`, {
+      username,
+      email,
+      password,
+    }),
   forgotPassword: (email: string) =>
     request<ForgotPasswordResult>(`${API_PATHS.authRoot}${API_PATHS.authForgotPassword}`, {
       email,

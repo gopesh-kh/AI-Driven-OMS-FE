@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { API_PATHS } from '../constants/api'
 import { COPY } from '../constants/copy'
-import { auth } from './session'
+import { auth, extractProblemMessage } from './session'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -58,4 +58,16 @@ it('submits a password reset with token and new password', async () => {
 it('rejects revoked sessions', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
   await expect(auth.refresh()).rejects.toThrow(COPY.sessionExpired)
+})
+
+it('extracts field validation messages from problem details', () => {
+  expect(
+    extractProblemMessage(
+      {
+        title: 'One or more validation errors occurred.',
+        errors: { Password: ['Passwords must be at least 12 characters.'] },
+      },
+      COPY.requestFailed,
+    ),
+  ).toBe('Passwords must be at least 12 characters.')
 })

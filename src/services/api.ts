@@ -11,6 +11,59 @@ export interface SiteSummary {
   id: string
   kind: string
   name: string
+  warehouseId?: string
+}
+
+export interface CatalogItem {
+  id: string
+  sku: string
+  name: string
+  category: string
+  unit: string
+  price: number
+}
+
+export interface InventoryBalanceRow {
+  warehouseId: string
+  siteId: string
+  productId: string
+  onHand: number
+  reserved: number
+  available: number
+}
+
+export interface SupplierSummary {
+  id: string
+  name: string
+  contactName: string
+  contactEmail: string
+  leadTimeDays: number
+  active: boolean
+}
+
+export interface PurchaseOrderRow {
+  id: string
+  supplierId: string
+  warehouseId: string
+  siteId: string
+  productId: string
+  orderedQuantity: number
+  receivedQuantity: number
+  returnedQuantity: number
+  netReceived: number
+  unitPrice: number
+  totalAmount: number
+  status: string
+}
+
+export interface ApprovalRow {
+  id: string
+  ruleKind: string
+  ruleVersion: number
+  value: number
+  threshold: number
+  status: string
+  reason: string
 }
 
 let accessToken = ''
@@ -38,6 +91,21 @@ export const inventoryApi = createApi({
     sites: build.query<SiteSummary[], void>({
       query: () => API_PATHS.administrationSites,
       providesTags: [API_TAGS.sites],
+    }),
+    catalog: build.query<CatalogItem[], void>({
+      query: () => API_PATHS.catalog,
+    }),
+    balances: build.query<InventoryBalanceRow[], void>({
+      query: () => API_PATHS.inventory,
+    }),
+    suppliers: build.query<SupplierSummary[], void>({
+      query: () => API_PATHS.suppliers,
+    }),
+    purchaseOrders: build.query<PurchaseOrderRow[], void>({
+      query: () => API_PATHS.purchaseOrders,
+    }),
+    approvals: build.query<ApprovalRow[], void>({
+      query: () => API_PATHS.rulesApprovals,
     }),
     execute: build.mutation<unknown, CommandRequest>({
       query: ({ path, method, body }) => ({ url: path, method, body }),

@@ -14,7 +14,10 @@ import {
   validateUsername,
   type FieldErrors,
 } from '../helpers/validation'
+import { Boxes } from 'lucide-react'
 import { Workspace } from './Workspace'
+import { ThemeSwitch } from './ThemeSwitch'
+import { DASHBOARD_COPY } from '../constants/dashboard'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Input } from './ui/input'
 import { Button } from './ui/button'
@@ -157,36 +160,23 @@ export function Identity() {
 
   if (session) {
     return (
-      <>
-        <div className="my-6 flex items-center justify-between">
-          <h2 className="font-semibold text-xl">{session.role}</h2>
-          <Button
-            variant="outline"
-            onClick={() =>
-              auth
-                .logout()
-                .then(() => {
-                  applySession(null)
-                  toast.info(COPY.logout)
-                })
-                .catch((caught) => {
-                  const message =
-                    caught instanceof Error && caught.message ? caught.message : COPY.failed
-                  setError(message)
-                  toast.error(message)
-                })
-            }
-          >
-            {COPY.logout}
-          </Button>
-        </div>
-        {error && (
-          <p role="alert" className="mb-4 text-destructive text-sm">
-            {error}
-          </p>
-        )}
-        <Workspace session={session} />
-      </>
+      <Workspace
+        session={session}
+        onLogout={() =>
+          auth
+            .logout()
+            .then(() => {
+              applySession(null)
+              toast.info(COPY.logout)
+            })
+            .catch((caught) => {
+              const message =
+                caught instanceof Error && caught.message ? caught.message : COPY.failed
+              setError(message)
+              toast.error(message)
+            })
+        }
+      />
     )
   }
 
@@ -205,142 +195,158 @@ export function Identity() {
   }
 
   return (
-    <Card className="mx-auto my-12 max-w-md">
-      <CardHeader>
-        <CardTitle className="text-2xl">{titleByMode[mode]}</CardTitle>
-        <CardDescription>{descriptionByMode[mode]}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form key={mode} noValidate onSubmit={handleSubmit} className="grid gap-5">
-          {(mode === 'login' || mode === 'signup') && (
-            <label>
-              {COPY.username}
-              <Input
-                required
-                name={FIELD_NAMES.username}
-                autoComplete="username"
-                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.username])}
-                onChange={() => clearFieldError(FIELD_NAMES.username)}
-              />
-              {fieldErrors[FIELD_NAMES.username] && (
-                <span className="font-normal text-destructive text-xs">
-                  {fieldErrors[FIELD_NAMES.username]}
-                </span>
-              )}
-            </label>
-          )}
-
-          {(mode === 'signup' || mode === 'forgot' || mode === 'reset') && (
-            <label>
-              {COPY.email}
-              <Input
-                required
-                type="email"
-                name={FIELD_NAMES.email}
-                defaultValue={mode === 'reset' ? resetEmail : undefined}
-                autoComplete="email"
-                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.email])}
-                onChange={() => clearFieldError(FIELD_NAMES.email)}
-              />
-              {fieldErrors[FIELD_NAMES.email] && (
-                <span className="font-normal text-destructive text-xs">
-                  {fieldErrors[FIELD_NAMES.email]}
-                </span>
-              )}
-            </label>
-          )}
-
-          {mode === 'reset' && (
-            <label>
-              {COPY.resetToken}
-              <Input
-                required
-                name={FIELD_NAMES.token}
-                defaultValue={prefilledToken || undefined}
-                autoComplete="one-time-code"
-                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.token])}
-                onChange={() => clearFieldError(FIELD_NAMES.token)}
-              />
-              {fieldErrors[FIELD_NAMES.token] && (
-                <span className="font-normal text-destructive text-xs">
-                  {fieldErrors[FIELD_NAMES.token]}
-                </span>
-              )}
-            </label>
-          )}
-
-          {(mode === 'login' || mode === 'signup') && (
-            <label>
-              {COPY.password}
-              <Input
-                required
-                type="password"
-                name={FIELD_NAMES.password}
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.password])}
-                onChange={() => clearFieldError(FIELD_NAMES.password)}
-              />
-              {fieldErrors[FIELD_NAMES.password] && (
-                <span className="font-normal text-destructive text-xs">
-                  {fieldErrors[FIELD_NAMES.password]}
-                </span>
-              )}
-            </label>
-          )}
-
-          {mode === 'reset' && (
-            <label>
-              {COPY.newPassword}
-              <Input
-                required
-                type="password"
-                name={FIELD_NAMES.newPassword}
-                autoComplete="new-password"
-                aria-invalid={Boolean(fieldErrors[FIELD_NAMES.newPassword])}
-                onChange={() => clearFieldError(FIELD_NAMES.newPassword)}
-              />
-              {fieldErrors[FIELD_NAMES.newPassword] && (
-                <span className="font-normal text-destructive text-xs">
-                  {fieldErrors[FIELD_NAMES.newPassword]}
-                </span>
-              )}
-            </label>
-          )}
-
-          {notice && (
-            <p role="status" className="text-muted-foreground text-sm">
-              {notice}
-            </p>
-          )}
-
-          {error && (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
-          )}
-
-          <Button disabled={busy}>{busy ? COPY.loading : titleByMode[mode]}</Button>
-
-          <div className="grid gap-2">
-            {mode === 'login' && (
-              <>
-                <Button variant="ghost" type="button" onClick={() => switchMode('signup')}>
-                  {COPY.signUpLink}
-                </Button>
-                <Button variant="ghost" type="button" onClick={() => switchMode('forgot')}>
-                  {COPY.forgotPasswordLink}
-                </Button>
-              </>
-            )}
-
-            {mode !== 'login' && (
-              <Button variant="ghost" type="button" onClick={() => switchMode('login')}>
-                {COPY.backToLogin}
-              </Button>
-            )}
+    <div className="min-h-screen bg-background">
+      <header className="flex items-center justify-between border-b bg-card px-6 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <Boxes className="size-5" />
           </div>
-        </form>
-      </CardContent>
-    </Card>
+          <div>
+            <p className="font-bold text-sm leading-tight">{COPY.brand}</p>
+            <p className="text-muted-foreground text-xs">{DASHBOARD_COPY.suiteSubtitle}</p>
+          </div>
+        </div>
+        <ThemeSwitch />
+      </header>
+      <div className="px-4 py-10">
+        <Card className="mx-auto max-w-md shadow-xs">
+          <CardHeader>
+            <CardTitle className="text-2xl">{titleByMode[mode]}</CardTitle>
+            <CardDescription>{descriptionByMode[mode]}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form key={mode} noValidate onSubmit={handleSubmit} className="grid gap-5">
+              {(mode === 'login' || mode === 'signup') && (
+                <label>
+                  {COPY.username}
+                  <Input
+                    required
+                    name={FIELD_NAMES.username}
+                    autoComplete="username"
+                    aria-invalid={Boolean(fieldErrors[FIELD_NAMES.username])}
+                    onChange={() => clearFieldError(FIELD_NAMES.username)}
+                  />
+                  {fieldErrors[FIELD_NAMES.username] && (
+                    <span className="font-normal text-destructive text-xs">
+                      {fieldErrors[FIELD_NAMES.username]}
+                    </span>
+                  )}
+                </label>
+              )}
+
+              {(mode === 'signup' || mode === 'forgot' || mode === 'reset') && (
+                <label>
+                  {COPY.email}
+                  <Input
+                    required
+                    type="email"
+                    name={FIELD_NAMES.email}
+                    defaultValue={mode === 'reset' ? resetEmail : undefined}
+                    autoComplete="email"
+                    aria-invalid={Boolean(fieldErrors[FIELD_NAMES.email])}
+                    onChange={() => clearFieldError(FIELD_NAMES.email)}
+                  />
+                  {fieldErrors[FIELD_NAMES.email] && (
+                    <span className="font-normal text-destructive text-xs">
+                      {fieldErrors[FIELD_NAMES.email]}
+                    </span>
+                  )}
+                </label>
+              )}
+
+              {mode === 'reset' && (
+                <label>
+                  {COPY.resetToken}
+                  <Input
+                    required
+                    name={FIELD_NAMES.token}
+                    defaultValue={prefilledToken || undefined}
+                    autoComplete="one-time-code"
+                    aria-invalid={Boolean(fieldErrors[FIELD_NAMES.token])}
+                    onChange={() => clearFieldError(FIELD_NAMES.token)}
+                  />
+                  {fieldErrors[FIELD_NAMES.token] && (
+                    <span className="font-normal text-destructive text-xs">
+                      {fieldErrors[FIELD_NAMES.token]}
+                    </span>
+                  )}
+                </label>
+              )}
+
+              {(mode === 'login' || mode === 'signup') && (
+                <label>
+                  {COPY.password}
+                  <Input
+                    required
+                    type="password"
+                    name={FIELD_NAMES.password}
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    aria-invalid={Boolean(fieldErrors[FIELD_NAMES.password])}
+                    onChange={() => clearFieldError(FIELD_NAMES.password)}
+                  />
+                  {fieldErrors[FIELD_NAMES.password] && (
+                    <span className="font-normal text-destructive text-xs">
+                      {fieldErrors[FIELD_NAMES.password]}
+                    </span>
+                  )}
+                </label>
+              )}
+
+              {mode === 'reset' && (
+                <label>
+                  {COPY.newPassword}
+                  <Input
+                    required
+                    type="password"
+                    name={FIELD_NAMES.newPassword}
+                    autoComplete="new-password"
+                    aria-invalid={Boolean(fieldErrors[FIELD_NAMES.newPassword])}
+                    onChange={() => clearFieldError(FIELD_NAMES.newPassword)}
+                  />
+                  {fieldErrors[FIELD_NAMES.newPassword] && (
+                    <span className="font-normal text-destructive text-xs">
+                      {fieldErrors[FIELD_NAMES.newPassword]}
+                    </span>
+                  )}
+                </label>
+              )}
+
+              {notice && (
+                <p role="status" className="text-muted-foreground text-sm">
+                  {notice}
+                </p>
+              )}
+
+              {error && (
+                <p role="alert" className="text-destructive text-sm">
+                  {error}
+                </p>
+              )}
+
+              <Button disabled={busy}>{busy ? COPY.loading : titleByMode[mode]}</Button>
+
+              <div className="grid gap-2">
+                {mode === 'login' && (
+                  <>
+                    <Button variant="ghost" type="button" onClick={() => switchMode('signup')}>
+                      {COPY.signUpLink}
+                    </Button>
+                    <Button variant="ghost" type="button" onClick={() => switchMode('forgot')}>
+                      {COPY.forgotPasswordLink}
+                    </Button>
+                  </>
+                )}
+
+                {mode !== 'login' && (
+                  <Button variant="ghost" type="button" onClick={() => switchMode('login')}>
+                    {COPY.backToLogin}
+                  </Button>
+                )}
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   )
 }

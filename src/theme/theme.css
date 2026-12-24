@@ -8,47 +8,64 @@
  * Change these palette tokens in one place to re-theme both light and dark modes.
  */
 :root {
-  --palette-brand-hue: 185;
-  --palette-neutral-hue: 235;
-  --palette-danger-hue: 25;
-  --palette-success-hue: 150;
-  --palette-warning-hue: 75;
+  --palette-brand-hue: 268;
+  --palette-neutral-hue: 260;
+  --palette-success-hue: 152;
+  --palette-warning-hue: 48;
+  --palette-danger-hue: 18;
+  --palette-info-hue: 235;
   --palette-radius: 0.75rem;
 
-  --palette-light-bg: oklch(0.98 0.008 var(--palette-brand-hue));
+  --palette-light-bg: oklch(0.985 0.004 var(--palette-neutral-hue));
+  --palette-light-sidebar: oklch(0.972 0.006 var(--palette-neutral-hue));
   --palette-light-surface: oklch(1 0 0);
-  --palette-light-fg: oklch(0.22 0.025 var(--palette-neutral-hue));
-  --palette-light-primary: oklch(0.45 0.09 var(--palette-brand-hue));
+  --palette-light-fg: oklch(0.2 0.02 var(--palette-neutral-hue));
+  --palette-light-primary: oklch(0.52 0.22 var(--palette-brand-hue));
+  --palette-light-primary-soft: oklch(0.945 0.032 var(--palette-brand-hue));
   --palette-light-primary-fg: oklch(1 0 0);
-  --palette-light-muted: oklch(0.94 0.014 var(--palette-brand-hue));
-  --palette-light-muted-fg: oklch(0.43 0.03 var(--palette-neutral-hue));
-  --palette-light-border: oklch(0.87 0.02 var(--palette-brand-hue));
-  --palette-light-danger: oklch(0.48 0.18 var(--palette-danger-hue));
+  --palette-light-muted: oklch(0.955 0.008 var(--palette-neutral-hue));
+  --palette-light-muted-fg: oklch(0.52 0.02 var(--palette-neutral-hue));
+  --palette-light-border: oklch(0.915 0.008 var(--palette-neutral-hue));
+  --palette-light-danger: oklch(0.56 0.2 var(--palette-danger-hue));
+  --palette-light-danger-soft: oklch(0.955 0.028 var(--palette-danger-hue));
   --palette-light-danger-fg: oklch(1 0 0);
-  --palette-light-success: oklch(0.48 0.14 var(--palette-success-hue));
-  --palette-light-warning: oklch(0.58 0.15 var(--palette-warning-hue));
+  --palette-light-success: oklch(0.56 0.16 var(--palette-success-hue));
+  --palette-light-success-soft: oklch(0.95 0.03 var(--palette-success-hue));
+  --palette-light-warning: oklch(0.64 0.17 var(--palette-warning-hue));
+  --palette-light-warning-soft: oklch(0.96 0.035 var(--palette-warning-hue));
+  --palette-light-info: oklch(0.56 0.17 var(--palette-info-hue));
+  --palette-light-info-soft: oklch(0.95 0.03 var(--palette-info-hue));
 
-  --palette-dark-bg: oklch(0.17 0.02 var(--palette-neutral-hue));
-  --palette-dark-surface: oklch(0.22 0.025 var(--palette-neutral-hue));
-  --palette-dark-fg: oklch(0.96 0.01 var(--palette-neutral-hue));
-  --palette-dark-primary: oklch(0.8 0.11 var(--palette-brand-hue));
-  --palette-dark-primary-fg: oklch(0.17 0.02 var(--palette-neutral-hue));
-  --palette-dark-muted: oklch(0.29 0.03 var(--palette-neutral-hue));
-  --palette-dark-muted-fg: oklch(0.77 0.03 var(--palette-neutral-hue));
-  --palette-dark-border: oklch(0.38 0.03 var(--palette-neutral-hue));
-  --palette-dark-danger: oklch(0.78 0.13 var(--palette-danger-hue));
-  --palette-dark-danger-fg: oklch(0.17 0.02 var(--palette-neutral-hue));
-  --palette-dark-success: oklch(0.76 0.13 var(--palette-success-hue));
-  --palette-dark-warning: oklch(0.82 0.13 var(--palette-warning-hue));
+  --palette-dark-bg: oklch(0.145 0.015 var(--palette-neutral-hue));
+  --palette-dark-sidebar: oklch(0.17 0.016 var(--palette-neutral-hue));
+  --palette-dark-surface: oklch(0.205 0.018 var(--palette-neutral-hue));
+  --palette-dark-fg: oklch(0.96 0.008 var(--palette-neutral-hue));
+  --palette-dark-primary: oklch(0.68 0.19 var(--palette-brand-hue));
+  --palette-dark-primary-soft: oklch(0.28 0.06 var(--palette-brand-hue));
+  --palette-dark-primary-fg: oklch(0.14 0.02 var(--palette-neutral-hue));
+  --palette-dark-muted: oklch(0.25 0.018 var(--palette-neutral-hue));
+  --palette-dark-muted-fg: oklch(0.72 0.02 var(--palette-neutral-hue));
+  --palette-dark-border: oklch(0.3 0.02 var(--palette-neutral-hue));
+  --palette-dark-danger: oklch(0.72 0.17 var(--palette-danger-hue));
+  --palette-dark-danger-soft: oklch(0.28 0.05 var(--palette-danger-hue));
+  --palette-dark-danger-fg: oklch(0.14 0.02 var(--palette-neutral-hue));
+  --palette-dark-success: oklch(0.72 0.14 var(--palette-success-hue));
+  --palette-dark-success-soft: oklch(0.26 0.05 var(--palette-success-hue));
+  --palette-dark-warning: oklch(0.78 0.15 var(--palette-warning-hue));
+  --palette-dark-warning-soft: oklch(0.28 0.05 var(--palette-warning-hue));
+  --palette-dark-info: oklch(0.74 0.14 var(--palette-info-hue));
+  --palette-dark-info-soft: oklch(0.27 0.05 var(--palette-info-hue));
 
   color-scheme: light;
   --background: var(--palette-light-bg);
+  --sidebar: var(--palette-light-sidebar);
   --foreground: var(--palette-light-fg);
   --card: var(--palette-light-surface);
   --card-foreground: var(--palette-light-fg);
   --popover: var(--palette-light-surface);
   --popover-foreground: var(--palette-light-fg);
   --primary: var(--palette-light-primary);
+  --primary-soft: var(--palette-light-primary-soft);
   --primary-foreground: var(--palette-light-primary-fg);
   --secondary: var(--palette-light-muted);
   --secondary-foreground: var(--palette-light-fg);
@@ -57,9 +74,14 @@
   --accent: var(--palette-light-muted);
   --accent-foreground: var(--palette-light-fg);
   --destructive: var(--palette-light-danger);
+  --destructive-soft: var(--palette-light-danger-soft);
   --destructive-foreground: var(--palette-light-danger-fg);
   --success: var(--palette-light-success);
+  --success-soft: var(--palette-light-success-soft);
   --warning: var(--palette-light-warning);
+  --warning-soft: var(--palette-light-warning-soft);
+  --info: var(--palette-light-info);
+  --info-soft: var(--palette-light-info-soft);
   --border: var(--palette-light-border);
   --input: var(--palette-light-border);
   --ring: var(--palette-light-primary);
@@ -69,12 +91,14 @@
 .dark {
   color-scheme: dark;
   --background: var(--palette-dark-bg);
+  --sidebar: var(--palette-dark-sidebar);
   --foreground: var(--palette-dark-fg);
   --card: var(--palette-dark-surface);
   --card-foreground: var(--palette-dark-fg);
   --popover: var(--palette-dark-surface);
   --popover-foreground: var(--palette-dark-fg);
   --primary: var(--palette-dark-primary);
+  --primary-soft: var(--palette-dark-primary-soft);
   --primary-foreground: var(--palette-dark-primary-fg);
   --secondary: var(--palette-dark-muted);
   --secondary-foreground: var(--palette-dark-fg);
@@ -83,9 +107,14 @@
   --accent: var(--palette-dark-muted);
   --accent-foreground: var(--palette-dark-fg);
   --destructive: var(--palette-dark-danger);
+  --destructive-soft: var(--palette-dark-danger-soft);
   --destructive-foreground: var(--palette-dark-danger-fg);
   --success: var(--palette-dark-success);
+  --success-soft: var(--palette-dark-success-soft);
   --warning: var(--palette-dark-warning);
+  --warning-soft: var(--palette-dark-warning-soft);
+  --info: var(--palette-dark-info);
+  --info-soft: var(--palette-dark-info-soft);
   --border: var(--palette-dark-border);
   --input: var(--palette-dark-border);
   --ring: var(--palette-dark-primary);
@@ -93,12 +122,14 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -107,9 +138,14 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -126,10 +162,11 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
   select {
-    @apply bg-card border rounded-md p-2 w-full text-sm;
+    @apply h-9 w-full rounded-md border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring;
   }
 
   button {
@@ -137,6 +174,6 @@
   }
 
   label {
-    @apply grid gap-2 font-medium text-sm;
+    @apply grid gap-1.5 font-medium text-sm;
   }
 }

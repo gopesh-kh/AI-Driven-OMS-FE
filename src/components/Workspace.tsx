@@ -1,20 +1,37 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { NavLink, Route, Routes, useParams } from 'react-router-dom'
+import { NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import {
+  Bell,
+  Boxes,
+  LayoutDashboard,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Truck,
+  Users,
+  Warehouse,
+} from 'lucide-react'
 import { type Session } from '../services/session'
 import { inventoryApi } from '../services/api'
 import { toast } from '../services/toast'
 import { actions, type Operation } from '../services/operations'
-import { COPY, FIELD_NAMES, FIELD_TYPES, formatLabel } from '../constants/copy'
+import { COPY, FIELD_NAMES, FIELD_TYPES, formatLabel, OPERATION_TITLES } from '../constants/copy'
+import { DASHBOARD_COPY } from '../constants/dashboard'
 import { HTTP_METHODS } from '../constants/api'
 import { ROLES, type AccessRole } from '../constants/roles'
 import { buildTaskPath, ROUTES } from '../constants/routes'
 import { VALIDATION_MESSAGES } from '../constants/validation'
 import { validateOperationFields, type FieldErrors } from '../helpers/validation'
+import { cn } from '../helpers/styles'
+import { DashboardOverview } from './DashboardOverview'
+import { ThemeSwitch } from './ThemeSwitch'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 
-const buildSlug = (operation: Operation) => operation.title.toLowerCase().replaceAll(' ', '-')
+const buildSlug = (title: string) => title.toLowerCase().replaceAll(' ', '-')
 
 function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
   if (!rawValue) {
@@ -32,47 +49,256 @@ function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
   return typeof rawValue === 'string' ? rawValue.trim() : rawValue
 }
 
-export function Workspace({ session }: { session: Session }) {
+function getIcon(title: string) {
+  if (title.includes('Warehouse') || title.includes('site')) return Warehouse
+  if (title.includes('Supplier')) return Truck
+  if (title.includes('User') || title.includes('Role')) return Users
+  if (title.includes('Rule') || title.includes('Approval')) return ShieldCheck
+  return Boxes
+}
+
+function getGroup(title: string): 'main' | 'governance' | 'system' {
+  if (
+    title === OPERATION_TITLES.rulesDirectory ||
+    title === OPERATION_TITLES.publishRule ||
+    title === OPERATION_TITLES.evaluateRule ||
+    title === OPERATION_TITLES.approvalQueue ||
+    title === OPERATION_TITLES.decideApproval
+  ) {
+    return 'governance'
+  }
+  if (
+    title === OPERATION_TITLES.userDirectory ||
+    title === OPERATION_TITLES.changeAccess ||
+    title === OPERATION_TITLES.createSite ||
+    title === OPERATION_TITLES.archiveSite
+  ) {
+    return 'system'
+  }
+  return 'main'
+}
+
+export function Workspace({ session, onLogout }: { session: Session; onLogout?: () => void }) {
+  const navigate = useNavigate()
+  const [search, setSearch] = useState('')
+  const { data: approvals = [] } = inventoryApi.useApprovalsQuery()
+  const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery()
+  const pendingCount = approvals.filter((item) => item.status === 'Pending').length
+
   const available = actions.filter(
     (action) =>
       session.role === ROLES.administrator || action.roles.includes(session.role as AccessRole),
   )
 
+  const filtered = search.trim()
+    ? available.filter((action) => action.title.toLowerCase().includes(search.toLowerCase()))
+    : available
+
+  const groups: Array<{ key: 'main' | 'governance' | 'system'; label: string }> = [
+    { key: 'main', label: DASHBOARD_COPY.mainSection },
+    { key: 'governance', label: DASHBOARD_COPY.governanceSection },
+    { key: 'system', label: DASHBOARD_COPY.systemSection },
+  ]
+
+  const navigateToTitle = (title: string) => navigate(buildTaskPath(buildSlug(title)))
+
+  const handleSync = () => {
+    void inventoryApi.util.invalidateTags([])
+    toast.info(DASHBOARD_COPY.syncButton)
+  }
+
   return (
-    <div className="grid items-start gap-6 md:grid-cols-[14rem_1fr]">
-      <nav className="flex gap-1 overflow-auto md:flex-col">
-        {available.map((action) => (
-          <NavLink
-            key={action.title}
-            to={buildTaskPath(buildSlug(action))}
-            className={({ isActive }) =>
-              `whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
-                isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-              }`
-            }
-          >
-            {action.title}
-          </NavLink>
-        ))}
-      </nav>
-      <Routes>
-        <Route path={ROUTES.task} element={<Task available={available} />} />
-        <Route
-          path={ROUTES.wildcard}
-          element={
-            <Card>
-              <CardContent>{COPY.summary}</CardContent>
-            </Card>
-          }
-        />
-      </Routes>
+    <div className="flex min-h-screen bg-background">
+      {/* Sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar md:flex">
+        <div className="flex items-center gap-3 px-4 py-4">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-primary font-bold text-primary-foreground shadow-sm">
+            <Boxes className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-bold text-sm leading-tight">{COPY.brand}</p>
+            <p className="truncate text-muted-foreground text-xs">{DASHBOARD_COPY.suiteSubtitle}</p>
+          </div>
+        </div>
+
+        <div className="px-3 pb-3">
+          <div className="relative">
+            <Search className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={DASHBOARD_COPY.searchPlaceholder}
+              className="h-9 bg-card pl-8 text-xs"
+            />
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+          <div>
+            <p className="mb-1.5 px-2.5 font-semibold text-[11px] text-muted-foreground tracking-wider">
+              {DASHBOARD_COPY.mainSection}
+            </p>
+            <NavLink
+              to={ROUTES.home}
+              end
+              className={({ isActive }) =>
+                cn(
+                  'relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium text-sm transition-colors',
+                  isActive
+                    ? 'border bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )
+              }
+            >
+              <LayoutDashboard className="size-4 shrink-0" />
+              <span>{DASHBOARD_COPY.dashboardNav}</span>
+            </NavLink>
+          </div>
+
+          {groups.map(({ key, label }) => {
+            const items = filtered.filter((action) => getGroup(action.title) === key)
+            if (items.length === 0) return null
+            return (
+              <div key={key}>
+                {key !== 'main' && (
+                  <p className="mb-1.5 px-2.5 font-semibold text-[11px] text-muted-foreground tracking-wider">
+                    {label}
+                  </p>
+                )}
+                <div className="grid gap-0.5">
+                  {items.map((action) => {
+                    const Icon = getIcon(action.title)
+                    const badge =
+                      action.title === OPERATION_TITLES.approvalQueue && pendingCount > 0
+                        ? pendingCount
+                        : action.title === OPERATION_TITLES.purchaseOrders &&
+                            purchaseOrders.length > 0
+                          ? purchaseOrders.length
+                          : null
+
+                    return (
+                      <NavLink
+                        key={action.title}
+                        to={buildTaskPath(buildSlug(action.title))}
+                        className={({ isActive }) =>
+                          cn(
+                            'flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors',
+                            isActive
+                              ? 'border bg-card font-medium text-foreground shadow-xs'
+                              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                          )
+                        }
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Icon className="size-4 shrink-0" />
+                          <span className="truncate">{action.title}</span>
+                        </span>
+                        {badge !== null && (
+                          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive font-semibold text-[10px] text-destructive-foreground">
+                            {badge}
+                          </span>
+                        )}
+                      </NavLink>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        </nav>
+
+        {/* User profile footer */}
+        <div className="border-t p-3">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-card p-2.5 border">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft font-semibold text-primary text-xs">
+                {session.role.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-xs">{session.role}</p>
+                <p className="truncate text-[11px] text-muted-foreground">{COPY.brand}</p>
+              </div>
+            </div>
+            {onLogout && (
+              <button
+                type="button"
+                aria-label={DASHBOARD_COPY.signOutLabel}
+                onClick={onLogout}
+                className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <LogOut className="size-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-card/90 px-5 py-3 backdrop-blur">
+          <h2 className="font-semibold text-base tracking-tight">
+            <Routes>
+              <Route path={ROUTES.home} element={<>{DASHBOARD_COPY.overviewTitle}</>} />
+              <Route path={ROUTES.task} element={<TaskHeading available={available} />} />
+              <Route path={ROUTES.wildcard} element={<>{DASHBOARD_COPY.overviewTitle}</>} />
+            </Routes>
+          </h2>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigateToTitle(OPERATION_TITLES.approvalQueue)}
+            >
+              <Bell className="size-3.5" />
+              <span>{DASHBOARD_COPY.alertsButton}</span>
+              {pendingCount > 0 && (
+                <span className="ml-0.5 rounded-full bg-destructive px-1.5 py-0.2 font-semibold text-[10px] text-destructive-foreground">
+                  {pendingCount}
+                </span>
+              )}
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleSync}>
+              <RefreshCw className="size-3.5" />
+              <span className="hidden sm:inline">{DASHBOARD_COPY.syncButton}</span>
+            </Button>
+            <ThemeSwitch />
+            {(session.role === ROLES.administrator ||
+              session.role === ROLES.procurementOfficer) && (
+              <Button size="sm" onClick={() => navigateToTitle(OPERATION_TITLES.newPurchaseOrder)}>
+                <Plus className="size-3.5" />
+                <span>{DASHBOARD_COPY.exportButton}</span>
+              </Button>
+            )}
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 p-5">
+          <Routes>
+            <Route
+              path={ROUTES.home}
+              element={<DashboardOverview onNavigate={navigateToTitle} />}
+            />
+            <Route path={ROUTES.task} element={<Task available={available} />} />
+            <Route
+              path={ROUTES.wildcard}
+              element={<DashboardOverview onNavigate={navigateToTitle} />}
+            />
+          </Routes>
+        </main>
+      </div>
     </div>
   )
 }
 
+function TaskHeading({ available }: { available: Operation[] }) {
+  const { taskId } = useParams()
+  const operation = available.find((action) => buildSlug(action.title) === taskId)
+  return <>{operation?.title ?? DASHBOARD_COPY.overviewTitle}</>
+}
+
 function Task({ available }: { available: Operation[] }) {
   const { taskId } = useParams()
-  const operation = available.find((action) => buildSlug(action) === taskId)
+  const operation = available.find((action) => buildSlug(action.title) === taskId)
   return operation ? <OperationForm key={taskId} operation={operation} /> : <p>{COPY.summary}</p>
 }
 
@@ -141,10 +367,10 @@ function OperationForm({ operation }: { operation: Operation }) {
 
   return (
     <Card className="min-w-0">
-      <CardHeader>
+      <CardHeader className="border-b">
         <CardTitle>{operation.title}</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-5">
+      <CardContent className="grid gap-5 pt-5">
         <form noValidate onSubmit={handleRun} className="grid gap-4 sm:grid-cols-2">
           {Object.entries(operation.fields).map(([key, type]) => {
             const choices =
@@ -190,7 +416,7 @@ function OperationForm({ operation }: { operation: Operation }) {
               </label>
             )
           })}
-          <Button className="self-end" disabled={isLoading}>
+          <Button className="self-end sm:w-fit" disabled={isLoading}>
             {isLoading ? COPY.loading : operation.title}
           </Button>
         </form>
@@ -202,7 +428,7 @@ function OperationForm({ operation }: { operation: Operation }) {
         )}
 
         {error && (
-          <p role="alert" className="text-destructive">
+          <p role="alert" className="text-destructive text-sm">
             {'data' in error &&
             typeof error.data === 'object' &&
             error.data &&
@@ -213,26 +439,46 @@ function OperationForm({ operation }: { operation: Operation }) {
         )}
 
         {isSuccess && (
-          <section className="grid gap-3">
-            {data == null
-              ? COPY.save
-              : Array.isArray(data) && data.length === 0
-                ? COPY.empty
-                : (Array.isArray(data) ? data : [data]).map((row, index) => (
-                    <dl
-                      key={row.id ?? index}
-                      className="grid gap-2 rounded-lg bg-muted p-4 text-sm"
-                    >
-                      {Object.entries(row).map(([name, value]) => (
-                        <div className="grid gap-1 sm:grid-cols-[10rem_1fr]" key={name}>
-                          <dt className="text-muted-foreground">{formatLabel(name)}</dt>
-                          <dd className="break-all">
-                            {typeof value === 'object' ? JSON.stringify(value) : String(value)}
-                          </dd>
-                        </div>
+          <section className="overflow-x-auto rounded-lg border">
+            {data == null ? (
+              <p className="p-4 text-sm">{COPY.save}</p>
+            ) : Array.isArray(data) && data.length === 0 ? (
+              <p className="p-4 text-muted-foreground text-sm">{COPY.empty}</p>
+            ) : Array.isArray(data) ? (
+              <table className="w-full text-left text-sm">
+                <thead className="border-b bg-muted/60 text-muted-foreground text-xs">
+                  <tr>
+                    {Object.keys(data[0] ?? {}).map((col) => (
+                      <th key={col} className="whitespace-nowrap px-4 py-2.5 font-medium">
+                        {formatLabel(col)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {data.map((row, index) => (
+                    <tr key={row.id ?? index} className="hover:bg-muted/40">
+                      {Object.values(row).map((value, cellIndex) => (
+                        <td key={cellIndex} className="max-w-xs truncate px-4 py-2.5">
+                          {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                        </td>
                       ))}
-                    </dl>
+                    </tr>
                   ))}
+                </tbody>
+              </table>
+            ) : (
+              <dl className="grid gap-2 bg-muted/40 p-4 text-sm">
+                {Object.entries(data).map(([name, value]) => (
+                  <div className="grid gap-1 sm:grid-cols-[10rem_1fr]" key={name}>
+                    <dt className="text-muted-foreground">{formatLabel(name)}</dt>
+                    <dd className="break-all">
+                      {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </section>
         )}
       </CardContent>

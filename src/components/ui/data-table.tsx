@@ -10,6 +10,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
+import { TABLE_COPY, TABLE_PAGE_SIZES } from '../../constants/table'
 import { Button } from './button'
 import { Input } from './input'
 import { cn } from '../../helpers/styles'
@@ -22,14 +23,12 @@ export interface DataTableProps<TData extends Record<string, unknown>> {
   defaultPageSize?: number
 }
 
-const PAGE_SIZES = [10, 25, 50, 100] as const
-
 export function DataTable<TData extends Record<string, unknown>>({
   data,
   columns,
-  searchPlaceholder = 'Search records…',
-  emptyMessage = 'No matching records found.',
-  defaultPageSize = 10,
+  searchPlaceholder = TABLE_COPY.defaultSearchPlaceholder,
+  emptyMessage = TABLE_COPY.defaultEmptyMessage,
+  defaultPageSize = TABLE_PAGE_SIZES[0],
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [globalFilter, setGlobalFilter] = useState('')
@@ -73,7 +72,7 @@ export function DataTable<TData extends Record<string, unknown>>({
           {globalFilter && (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={TABLE_COPY.clearSearch}
               onClick={() => setGlobalFilter('')}
               className="-translate-y-1/2 absolute top-1/2 right-2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             >
@@ -82,7 +81,7 @@ export function DataTable<TData extends Record<string, unknown>>({
           )}
         </div>
         <span className="text-muted-foreground text-xs">
-          {filteredCount} record{filteredCount === 1 ? '' : 's'}
+          {TABLE_COPY.recordCount(filteredCount)}
         </span>
       </div>
 
@@ -165,14 +164,14 @@ export function DataTable<TData extends Record<string, unknown>>({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 text-muted-foreground">
-          <span>Rows per page</span>
+          <span>{TABLE_COPY.rowsPerPage}</span>
           <select
-            aria-label="Rows per page"
+            aria-label={TABLE_COPY.rowsPerPage}
             value={table.getState().pagination.pageSize}
             onChange={(event) => table.setPageSize(Number(event.target.value))}
             className="h-8 w-auto rounded-md border bg-card px-2 text-xs"
           >
-            {PAGE_SIZES.map((size) => (
+            {TABLE_PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
                 {size}
               </option>
@@ -182,13 +181,13 @@ export function DataTable<TData extends Record<string, unknown>>({
 
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">
-            Page {pageIndex + 1} of {pageCount}
+            {TABLE_COPY.pageIndicator(pageIndex + 1, pageCount)}
           </span>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            aria-label="Previous page"
+            aria-label={TABLE_COPY.previousPage}
             disabled={!table.getCanPreviousPage()}
             onClick={() => table.previousPage()}
           >
@@ -198,7 +197,7 @@ export function DataTable<TData extends Record<string, unknown>>({
             type="button"
             variant="outline"
             size="sm"
-            aria-label="Next page"
+            aria-label={TABLE_COPY.nextPage}
             disabled={!table.getCanNextPage()}
             onClick={() => table.nextPage()}
           >

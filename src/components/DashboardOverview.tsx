@@ -9,28 +9,14 @@ import { inventoryApi, type PurchaseOrderRow } from '../services/api'
 import { DASHBOARD_COPY } from '../constants/dashboard'
 import { A11Y_COPY } from '../constants/accessibility'
 import { OPERATION_TITLES } from '../constants/copy'
+import { DISPLAY_TOKENS, formatOrderCode, RECORD_STATUS, SITE_KINDS } from '../constants/status'
 import { formatCurrency, formatNumber, formatPercent } from '../helpers/formatters'
 import { cn } from '../helpers/styles'
+import { EmptyState } from './ui/empty-state'
+import { getStatusVariant, StatusBadge } from './ui/status-badge'
 
 interface DashboardOverviewProps {
   onNavigate: (operationTitle: string) => void
-}
-
-function getStatusClasses(status: string) {
-  switch (status) {
-    case 'Received':
-    case 'Approved':
-      return 'bg-success-soft text-success border-success/20'
-    case 'Sent':
-    case 'PartiallyReceived':
-      return 'bg-info-soft text-info border-info/20'
-    case 'Submitted':
-      return 'bg-warning-soft text-warning border-warning/20'
-    case 'Rejected':
-      return 'bg-destructive-soft text-destructive border-destructive/20'
-    default:
-      return 'bg-muted text-muted-foreground border-border'
-  }
 }
 
 function Sparkline({ positive }: { positive: boolean }) {
@@ -62,18 +48,24 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
 
   const totalOnHand = balances.reduce((sum, row) => sum + Number(row.onHand), 0)
   const totalAvailable = balances.reduce((sum, row) => sum + Number(row.available), 0)
-  const pendingApprovals = approvals.filter((item) => item.status === 'Pending')
+  const pendingApprovals = approvals.filter((item) => item.status === RECORD_STATUS.pending)
   const totalOrderedQty = purchaseOrders.reduce((sum, row) => sum + row.orderedQuantity, 0)
   const totalReceivedQty = purchaseOrders.reduce((sum, row) => sum + row.receivedQuantity, 0)
+  const approvedStatuses: readonly string[] = [
+    RECORD_STATUS.approved,
+    RECORD_STATUS.sent,
+    RECORD_STATUS.partiallyReceived,
+    RECORD_STATUS.received,
+  ]
   const approvedOrLater = purchaseOrders.filter((row) =>
-    ['Approved', 'Sent', 'PartiallyReceived', 'Received'].includes(row.status),
+    approvedStatuses.includes(row.status),
   ).length
   const totalPoValue = purchaseOrders.reduce((sum, row) => sum + Number(row.totalAmount), 0)
 
   const siteNameById = new Map(sites.map((site) => [site.id, site.name]))
 
   const chartRows = useMemo(() => {
-    const locationSites = sites.filter((site) => site.kind === 'Location').slice(0, 6)
+    const locationSites = sites.filter((site) => site.kind === SITE_KINDS.location).slice(0, 6)
     return locationSites.flatMap((site) => {
       const onHand = balances
         .filter((row) => row.siteId === site.id)
@@ -280,9 +272,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
 
           <div className="mt-6 border-t pt-5">
             {chartRows.length === 0 ? (
-              <p className="py-10 text-center text-muted-foreground text-sm">
-                {DASHBOARD_COPY.emptyOrders}
-              </p>
+              <EmptyState message={DASHBOARD_COPY.emptyOrders} />
             ) : (
               <Chart
                 definition={warehouseChartDefinition}
@@ -352,31 +342,28 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
             <tbody className="divide-y">
               {purchaseOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-muted-foreground">
-                    {DASHBOARD_COPY.emptyOrders}
+                  <td colSpan={6}>
+                    <EmptyState message={DASHBOARD_COPY.emptyOrders} />
                   </td>
                 </tr>
               ) : (
                 purchaseOrders.slice(0, 6).map((order: PurchaseOrderRow) => (
                   <tr key={order.id} className="hover:bg-muted/40">
                     <td className="px-5 py-3.5 font-medium text-primary">
-                      #PO-{order.id.slice(0, 6).toUpperCase()}
+                      {formatOrderCode(order.id)}
                     </td>
-                    <td className="px-5 py-3.5">{siteNameById.get(order.siteId) ?? '—'}</td>
+                    <td className="px-5 py-3.5">
+                      {siteNameById.get(order.siteId) ?? DISPLAY_TOKENS.emptyPlaceholder}
+                    </td>
                     <td className="px-5 py-3.5">{order.orderedQuantity}</td>
                     <td className="px-5 py-3.5">{order.receivedQuantity}</td>
                     <td className="px-5 py-3.5 font-semibold">
                       {formatCurrency(order.totalAmount)}
                     </td>
                     <td className="px-5 py-3.5">
-                      <span
-                        className={cn(
-                          'inline-flex rounded-md border px-2 py-0.5 font-medium text-xs',
-                          getStatusClasses(order.status),
-                        )}
-                      >
+                      <StatusBadge variant={getStatusVariant(order.status)}>
                         {order.status}
-                      </span>
+                      </StatusBadge>
                     </td>
                   </tr>
                 ))

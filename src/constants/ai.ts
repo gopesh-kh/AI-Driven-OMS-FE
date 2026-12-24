@@ -1,0 +1,22 @@
+export const AI_COPY = {
+  title: 'AI Assistant',
+  description:
+    'Ask read-only questions about stock, valuation, approvals, purchase orders, and demand forecasts.',
+  engineBadge: 'Local rule engine (free)',
+  inputLabel: 'Ask the AI inventory assistant',
+  inputPlaceholder: 'Ask e.g. Show stock valuation or pending approvals...',
+  askButton: 'Ask',
+  thinkingButton: 'Thinking…',
+  answerTitle: 'Answer',
+  intentLabel: 'Intent',
+  sourceLabel: 'Source',
+  shortQuestionWarning: 'Enter a short question about your inventory.',
+  requestError: 'Unable to reach the AI assistant right now.',
+} as const
+
+export const AI_SUGGESTED_QUESTIONS = [
+  'Show stock valuation and top stocked products',
+  'Which approvals are pending right now?',
+  'Give me a demand forecast summary',
+  'How many open purchase orders do we have?',
+] as const

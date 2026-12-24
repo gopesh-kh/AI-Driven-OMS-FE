@@ -11,7 +11,6 @@ import {
   Menu,
   Package,
   Plus,
-  RefreshCw,
   Search,
   Send,
   ShieldCheck,
@@ -32,18 +31,33 @@ import { DASHBOARD_COPY } from '../constants/dashboard'
 import { API_PATHS, HTTP_METHODS } from '../constants/api'
 import { ROLES, type AccessRole } from '../constants/roles'
 import { buildTaskPath, ROUTES } from '../constants/routes'
+import { DISPLAY_TOKENS, formatOrderCode, RECORD_STATUS } from '../constants/status'
+import { TABLE_COPY } from '../constants/table'
 import { VALIDATION_MESSAGES } from '../constants/validation'
+import {
+  CURRENCY_COLUMNS,
+  FRIENDLY_FIELD_LABELS,
+  HIDDEN_AUDIT_COLUMNS,
+  NAV_GROUP_LABELS,
+  SITE_LOOKUP_COLUMNS,
+  WORKSPACE_COPY,
+} from '../constants/workspace'
 import { formatCurrency, formatDateTime } from '../helpers/formatters'
 import { validateOperationFields, type FieldErrors } from '../helpers/validation'
 import { cn } from '../helpers/styles'
 import { DashboardOverview } from './DashboardOverview'
 import { AiAssistant } from './AiAssistant'
+import { BrandLogo } from './BrandLogo'
+import { RefreshButton } from './RefreshButton'
 import { ThemeSwitch } from './ThemeSwitch'
 import { type ColumnDef } from '@tanstack/react-table'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { DataTable } from './ui/data-table'
+import { EmptyState } from './ui/empty-state'
+import { FieldError } from './ui/field-error'
+import { getStatusVariant, StatusBadge } from './ui/status-badge'
 
 const buildSlug = (title: string) => title.toLowerCase().replaceAll(' ', '-')
 
@@ -57,7 +71,7 @@ interface NavGroupConfig {
 const NAV_GROUPS: readonly NavGroupConfig[] = [
   {
     id: 'inventory',
-    label: 'Inventory',
+    label: NAV_GROUP_LABELS.inventory,
     icon: Boxes,
     titles: [
       OPERATION_TITLES.stockBalances,
@@ -67,13 +81,13 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
   },
   {
     id: 'catalog',
-    label: 'Catalog',
+    label: NAV_GROUP_LABELS.catalog,
     icon: Package,
     titles: [OPERATION_TITLES.catalog, OPERATION_TITLES.newProduct],
   },
   {
     id: 'warehouses',
-    label: 'Warehouses',
+    label: NAV_GROUP_LABELS.warehouses,
     icon: Warehouse,
     titles: [
       OPERATION_TITLES.warehouseDirectory,
@@ -83,19 +97,19 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
   },
   {
     id: 'suppliers',
-    label: 'Suppliers',
+    label: NAV_GROUP_LABELS.suppliers,
     icon: Truck,
     titles: [OPERATION_TITLES.supplierDirectory, OPERATION_TITLES.newSupplier],
   },
   {
     id: 'purchasing',
-    label: 'Purchasing',
+    label: NAV_GROUP_LABELS.purchasing,
     icon: ShoppingCart,
     titles: [OPERATION_TITLES.purchaseOrders, OPERATION_TITLES.newPurchaseOrder],
   },
   {
     id: 'governance',
-    label: 'Approvals & Reports',
+    label: NAV_GROUP_LABELS.governance,
     icon: ShieldCheck,
     titles: [
       OPERATION_TITLES.approvalQueue,
@@ -105,7 +119,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
   },
   {
     id: 'administration',
-    label: 'Administration',
+    label: NAV_GROUP_LABELS.administration,
     icon: Users,
     titles: [OPERATION_TITLES.userDirectory, OPERATION_TITLES.changeAccess],
   },
@@ -127,19 +141,6 @@ function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
   return typeof rawValue === 'string' ? rawValue.trim() : rawValue
 }
 
-const HIDDEN_AUDIT_COLUMNS = new Set([
-  'createdAt',
-  'createdBy',
-  'updatedAt',
-  'updatedBy',
-  'modifiedAt',
-  'modifiedBy',
-  'deletedAt',
-  'deletedBy',
-  'isDeleted',
-  'version',
-])
-
 const isVisibleColumn = (column: string) => !HIDDEN_AUDIT_COLUMNS.has(column)
 
 function findGroupIdForSlug(slug: string | undefined): string | null {
@@ -148,46 +149,32 @@ function findGroupIdForSlug(slug: string | undefined): string | null {
   return group?.id ?? null
 }
 
-function getStatusPillClasses(status: string) {
-  switch (status) {
-    case 'Received':
-    case 'Approved':
-      return 'bg-success-soft text-success border-success/20'
-    case 'Sent':
-    case 'PartiallyReceived':
-      return 'bg-info-soft text-info border-info/20'
-    case 'Submitted':
-    case 'Pending':
-      return 'bg-warning-soft text-warning border-warning/20'
-    case 'Rejected':
-      return 'bg-destructive-soft text-destructive border-destructive/20'
-    default:
-      return 'bg-muted text-muted-foreground border-border'
-  }
-}
-
 function getFriendlyFieldLabel(operationTitle: string, key: string): string {
-  if (key === FIELD_NAMES.parentId) return 'Parent warehouse or zone (optional)'
-  if (key === FIELD_NAMES.productId) return 'Product'
-  if (key === FIELD_NAMES.supplierId) return 'Supplier'
-  if (key === FIELD_NAMES.siteId) return 'Location / Bin'
-  if (key === FIELD_NAMES.warehouseId) return 'Warehouse'
-  if (key === FIELD_NAMES.sourceSiteId) return 'From location'
-  if (key === FIELD_NAMES.destinationSiteId) return 'To location'
+  if (key === FIELD_NAMES.parentId) return FRIENDLY_FIELD_LABELS.parentId
+  if (key === FIELD_NAMES.productId) return FRIENDLY_FIELD_LABELS.productId
+  if (key === FIELD_NAMES.supplierId) return FRIENDLY_FIELD_LABELS.supplierId
+  if (key === FIELD_NAMES.siteId) return FRIENDLY_FIELD_LABELS.siteId
+  if (key === FIELD_NAMES.warehouseId) return FRIENDLY_FIELD_LABELS.warehouseId
+  if (key === FIELD_NAMES.sourceSiteId) return FRIENDLY_FIELD_LABELS.sourceSiteId
+  if (key === FIELD_NAMES.destinationSiteId) return FRIENDLY_FIELD_LABELS.destinationSiteId
   if (key === FIELD_NAMES.reference || key === FIELD_NAMES.referenceId) {
-    return 'Request reference (click Generate ID)'
+    return FRIENDLY_FIELD_LABELS.reference
   }
   if (key === FIELD_NAMES.id) {
-    if (operationTitle === OPERATION_TITLES.archiveSite) return 'Location to archive'
-    if (operationTitle === OPERATION_TITLES.changeAccess) return 'User account'
-    if (operationTitle === OPERATION_TITLES.editProduct) return 'Product to edit'
+    if (operationTitle === OPERATION_TITLES.archiveSite) return FRIENDLY_FIELD_LABELS.archiveSiteId
+    if (operationTitle === OPERATION_TITLES.changeAccess) {
+      return FRIENDLY_FIELD_LABELS.changeAccessId
+    }
+    if (operationTitle === OPERATION_TITLES.editProduct) return FRIENDLY_FIELD_LABELS.editProductId
     if (
       operationTitle === OPERATION_TITLES.editSupplier ||
       operationTitle === OPERATION_TITLES.addSupplierPrice
     ) {
-      return 'Supplier'
+      return FRIENDLY_FIELD_LABELS.supplierTargetId
     }
-    if (operationTitle === OPERATION_TITLES.decideApproval) return 'Pending approval request'
+    if (operationTitle === OPERATION_TITLES.decideApproval) {
+      return FRIENDLY_FIELD_LABELS.decideApprovalId
+    }
     if (
       operationTitle === OPERATION_TITLES.submitPurchaseOrder ||
       operationTitle === OPERATION_TITLES.approvePurchaseOrder ||
@@ -195,7 +182,7 @@ function getFriendlyFieldLabel(operationTitle: string, key: string): string {
       operationTitle === OPERATION_TITLES.receivePurchaseOrder ||
       operationTitle === OPERATION_TITLES.returnPurchaseOrder
     ) {
-      return 'Purchase order'
+      return FRIENDLY_FIELD_LABELS.purchaseOrderId
     }
   }
   return formatLabel(key)
@@ -212,7 +199,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
 
   const { data: approvals = [] } = inventoryApi.useApprovalsQuery()
   const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery()
-  const pendingCount = approvals.filter((item) => item.status === 'Pending').length
+  const pendingCount = approvals.filter((item) => item.status === RECORD_STATUS.pending).length
 
   const available = actions.filter(
     (action) =>
@@ -242,15 +229,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
   const sidebarContent = (
     <>
       <div className="flex items-center justify-between px-4 py-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Boxes className="size-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate font-bold text-sm leading-tight">{COPY.brand}</p>
-            <p className="truncate text-muted-foreground text-xs">{DASHBOARD_COPY.suiteSubtitle}</p>
-          </div>
-        </div>
+        <BrandLogo />
         <button
           type="button"
           aria-label={A11Y_COPY.closeMenu}
@@ -302,7 +281,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
         </NavLink>
 
         <NavLink
-          to="/assistant"
+          to={ROUTES.assistant}
           onClick={() => {
             setExpandedGroup(null)
             setMobileMenuOpen(false)
@@ -478,7 +457,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
             <h1 className="font-semibold text-base tracking-tight">
               <Routes>
                 <Route path={ROUTES.home} element={<>{DASHBOARD_COPY.overviewTitle}</>} />
-                <Route path="/assistant" element={<>{OPERATION_TITLES.aiAssistant}</>} />
+                <Route path={ROUTES.assistant} element={<>{OPERATION_TITLES.aiAssistant}</>} />
                 <Route path={ROUTES.task} element={<TaskHeading available={available} />} />
                 <Route path={ROUTES.wildcard} element={<>{DASHBOARD_COPY.overviewTitle}</>} />
               </Routes>
@@ -498,10 +477,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
                 </span>
               )}
             </Button>
-            <Button variant="outline" size="sm" onClick={handleSync}>
-              <RefreshCw className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{DASHBOARD_COPY.syncButton}</span>
-            </Button>
+            <RefreshButton onClick={handleSync} hideLabelOnMobile />
             <ThemeSwitch />
             {(session.role === ROLES.administrator ||
               session.role === ROLES.procurementOfficer) && (
@@ -523,7 +499,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
               path={ROUTES.home}
               element={<DashboardOverview onNavigate={navigateToTitle} />}
             />
-            <Route path="/assistant" element={<AiAssistant />} />
+            <Route path={ROUTES.assistant} element={<AiAssistant />} />
             <Route path={ROUTES.task} element={<Task available={available} session={session} />} />
             <Route
               path={ROUTES.wildcard}
@@ -565,14 +541,18 @@ function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
       method: HTTP_METHODS.post,
       body: {
         approve,
-        reason: approve ? 'Approved from queue' : 'Rejected from queue',
+        reason: approve
+          ? WORKSPACE_COPY.approvedFromQueueReason
+          : WORKSPACE_COPY.rejectedFromQueueReason,
         expectedRuleVersion: item.ruleVersion,
       },
     })
     if ('error' in result) {
       toast.error(COPY.failed)
     } else {
-      toast.success(approve ? 'Request approved' : 'Request rejected')
+      toast.success(
+        approve ? WORKSPACE_COPY.requestApprovedToast : WORKSPACE_COPY.requestRejectedToast,
+      )
       void refetch()
     }
   }
@@ -584,14 +564,11 @@ function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
           <CardTitle>{OPERATION_TITLES.approvalQueue}</CardTitle>
           <CardDescription>{PAGE_DESCRIPTIONS[OPERATION_TITLES.approvalQueue]}</CardDescription>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isLoading}>
-          <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} />
-          <span>{DASHBOARD_COPY.syncButton}</span>
-        </Button>
+        <RefreshButton onClick={() => void refetch()} loading={isLoading} />
       </CardHeader>
       <CardContent className="pt-5">
         {approvals.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground text-sm">{COPY.empty}</p>
+          <EmptyState message={COPY.empty} />
         ) : (
           <div className="grid gap-3">
             {approvals.map((item) => (
@@ -602,25 +579,19 @@ function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-sm">{formatLabel(item.ruleKind)}</span>
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
-                      v{item.ruleVersion}
-                    </span>
-                    <span
-                      className={cn(
-                        'inline-flex rounded-md border px-2 py-0.5 font-medium text-xs',
-                        getStatusPillClasses(item.status),
-                      )}
-                    >
-                      {item.status}
-                    </span>
+                    <StatusBadge variant="muted">
+                      {DISPLAY_TOKENS.versionPrefix}
+                      {item.ruleVersion}
+                    </StatusBadge>
+                    <StatusBadge variant={getStatusVariant(item.status)}>{item.status}</StatusBadge>
                   </div>
                   <p className="text-muted-foreground text-sm">{item.reason}</p>
                 </div>
-                {isAdmin && item.status === 'Pending' && (
+                {isAdmin && item.status === RECORD_STATUS.pending && (
                   <div className="flex shrink-0 items-center gap-2">
                     <Button size="sm" disabled={isActing} onClick={() => void decide(item, true)}>
                       <Check className="size-3.5" />
-                      <span>Approve</span>
+                      <span>{WORKSPACE_COPY.approveAction}</span>
                     </Button>
                     <Button
                       size="sm"
@@ -629,7 +600,7 @@ function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
                       onClick={() => void decide(item, false)}
                     >
                       <X className="size-3.5" />
-                      <span>Reject</span>
+                      <span>{WORKSPACE_COPY.rejectAction}</span>
                     </Button>
                   </div>
                 )}
@@ -676,53 +647,53 @@ function PurchaseOrdersView({ session }: { session: Session }) {
           <CardTitle>{OPERATION_TITLES.purchaseOrders}</CardTitle>
           <CardDescription>{PAGE_DESCRIPTIONS[OPERATION_TITLES.purchaseOrders]}</CardDescription>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isLoading}>
-          <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} />
-          <span>{DASHBOARD_COPY.syncButton}</span>
-        </Button>
+        <RefreshButton onClick={() => void refetch()} loading={isLoading} />
       </CardHeader>
       <CardContent className="pt-5">
         {orders.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground text-sm">{COPY.empty}</p>
+          <EmptyState message={COPY.empty} />
         ) : (
           <DataTable
             data={orders as unknown as Record<string, unknown>[]}
-            searchPlaceholder="Search purchase orders…"
+            searchPlaceholder={WORKSPACE_COPY.searchPurchaseOrders}
             emptyMessage={COPY.empty}
             columns={
               [
                 {
                   accessorKey: 'id',
-                  header: 'Order',
+                  header: WORKSPACE_COPY.colOrder,
                   cell: ({ row }) => (
                     <span className="font-medium text-primary">
-                      #PO-{String(row.original.id).slice(0, 6).toUpperCase()}
+                      {formatOrderCode(String(row.original.id))}
                     </span>
                   ),
                 },
                 {
                   id: 'supplier',
-                  accessorFn: (row) => supplierById.get(String(row.supplierId)) ?? '—',
-                  header: 'Supplier',
+                  accessorFn: (row) =>
+                    supplierById.get(String(row.supplierId)) ?? DISPLAY_TOKENS.emptyPlaceholder,
+                  header: WORKSPACE_COPY.colSupplier,
                 },
                 {
                   id: 'product',
-                  accessorFn: (row) => productById.get(String(row.productId)) ?? '—',
-                  header: 'Product',
+                  accessorFn: (row) =>
+                    productById.get(String(row.productId)) ?? DISPLAY_TOKENS.emptyPlaceholder,
+                  header: WORKSPACE_COPY.colProduct,
                 },
                 {
                   id: 'location',
-                  accessorFn: (row) => siteById.get(String(row.siteId)) ?? '—',
-                  header: 'Location',
+                  accessorFn: (row) =>
+                    siteById.get(String(row.siteId)) ?? DISPLAY_TOKENS.emptyPlaceholder,
+                  header: WORKSPACE_COPY.colLocation,
                 },
                 {
                   id: 'quantity',
                   accessorFn: (row) => `${row.receivedQuantity} / ${row.orderedQuantity}`,
-                  header: 'Qty (Rcvd / Ord)',
+                  header: WORKSPACE_COPY.colQtyRatio,
                 },
                 {
                   accessorKey: 'totalAmount',
-                  header: 'Total',
+                  header: WORKSPACE_COPY.colTotal,
                   cell: ({ row }) => (
                     <span className="font-semibold tabular-nums">
                       {formatCurrency(Number(row.original.totalAmount))}
@@ -731,30 +702,21 @@ function PurchaseOrdersView({ session }: { session: Session }) {
                 },
                 {
                   accessorKey: 'status',
-                  header: 'Status',
+                  header: WORKSPACE_COPY.colStatus,
                   cell: ({ row }) => {
                     const status = String(row.original.status)
-                    return (
-                      <span
-                        className={cn(
-                          'inline-flex rounded-md border px-2 py-0.5 font-medium text-xs',
-                          getStatusPillClasses(status),
-                        )}
-                      >
-                        {status}
-                      </span>
-                    )
+                    return <StatusBadge variant={getStatusVariant(status)}>{status}</StatusBadge>
                   },
                 },
                 {
                   id: 'actions',
-                  header: 'Actions',
+                  header: WORKSPACE_COPY.colActions,
                   enableSorting: false,
                   cell: ({ row }) => {
                     const order = row.original as unknown as PurchaseOrderRow
                     return (
                       <div className="flex items-center gap-1.5">
-                        {order.status === 'Draft' && (isAdmin || isBuyer) && (
+                        {order.status === RECORD_STATUS.draft && (isAdmin || isBuyer) && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -763,15 +725,15 @@ function PurchaseOrdersView({ session }: { session: Session }) {
                               void runAction(
                                 API_PATHS.purchaseOrderSubmit,
                                 order.id,
-                                'Order submitted for approval',
+                                WORKSPACE_COPY.orderSubmittedToast,
                               )
                             }
                           >
                             <Send className="size-3" />
-                            <span>Submit</span>
+                            <span>{WORKSPACE_COPY.submitAction}</span>
                           </Button>
                         )}
-                        {order.status === 'Submitted' && isAdmin && (
+                        {order.status === RECORD_STATUS.submitted && isAdmin && (
                           <Button
                             size="sm"
                             disabled={isActing}
@@ -779,15 +741,15 @@ function PurchaseOrdersView({ session }: { session: Session }) {
                               void runAction(
                                 API_PATHS.purchaseOrderApprove,
                                 order.id,
-                                'Order approved',
+                                WORKSPACE_COPY.orderApprovedToast,
                               )
                             }
                           >
                             <Check className="size-3" />
-                            <span>Approve</span>
+                            <span>{WORKSPACE_COPY.approveAction}</span>
                           </Button>
                         )}
-                        {order.status === 'Approved' && (isAdmin || isBuyer) && (
+                        {order.status === RECORD_STATUS.approved && (isAdmin || isBuyer) && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -796,12 +758,12 @@ function PurchaseOrdersView({ session }: { session: Session }) {
                               void runAction(
                                 API_PATHS.purchaseOrderSend,
                                 order.id,
-                                'Order marked as sent',
+                                WORKSPACE_COPY.orderSentToast,
                               )
                             }
                           >
                             <Send className="size-3" />
-                            <span>Send</span>
+                            <span>{WORKSPACE_COPY.sendAction}</span>
                           </Button>
                         )}
                       </div>
@@ -898,10 +860,10 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
       }
       if (operation.title === OPERATION_TITLES.decideApproval && approvals.length > 0) {
         return approvals
-          .filter((item) => item.status === 'Pending')
+          .filter((item) => item.status === RECORD_STATUS.pending)
           .map((item) => [
             item.id,
-            `${formatLabel(item.ruleKind)} v${item.ruleVersion} · ${item.value} vs ${item.threshold}`,
+            `${formatLabel(item.ruleKind)} ${DISPLAY_TOKENS.versionPrefix}${item.ruleVersion} · ${item.value} vs ${item.threshold}`,
           ])
       }
       if (
@@ -914,7 +876,7 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
       ) {
         return purchaseOrders.map((order) => [
           order.id,
-          `#PO-${order.id.slice(0, 6).toUpperCase()} · ${productLabelById.get(order.productId) ?? 'Item'} · ${order.receivedQuantity}/${order.orderedQuantity} · ${order.status}`,
+          `${formatOrderCode(order.id)} · ${productLabelById.get(order.productId) ?? DISPLAY_TOKENS.itemFallback} · ${order.receivedQuantity}/${order.orderedQuantity} · ${order.status}`,
         ])
       }
     }
@@ -963,39 +925,23 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
 
   function renderCellValue(column: string, value: unknown) {
     if (value === null || value === undefined) {
-      return <span className="text-muted-foreground">—</span>
+      return <span className="text-muted-foreground">{DISPLAY_TOKENS.emptyPlaceholder}</span>
     }
 
     if (typeof value === 'boolean') {
       return (
-        <span
-          className={cn(
-            'inline-flex rounded-md border px-2 py-0.5 font-medium text-xs',
-            value
-              ? 'border-success/20 bg-success-soft text-success'
-              : 'border-border bg-muted text-muted-foreground',
-          )}
-        >
+        <StatusBadge variant={value ? 'success' : 'muted'}>
           {value ? A11Y_COPY.yesLabel : A11Y_COPY.noLabel}
-        </span>
+        </StatusBadge>
       )
     }
 
     if (typeof value === 'string') {
       if (column === 'status') {
-        return (
-          <span
-            className={cn(
-              'inline-flex rounded-md border px-2 py-0.5 font-medium text-xs',
-              getStatusPillClasses(value),
-            )}
-          >
-            {value}
-          </span>
-        )
+        return <StatusBadge variant={getStatusVariant(value)}>{value}</StatusBadge>
       }
 
-      if (column === 'siteId' || column === 'warehouseId' || column === 'parentId') {
+      if (SITE_LOOKUP_COLUMNS.has(column)) {
         const name = siteLabelById.get(value)
         if (name) {
           return (
@@ -1006,7 +952,7 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
         }
       }
 
-      if (column === 'productId') {
+      if (column === FIELD_NAMES.productId) {
         const name = productLabelById.get(value)
         if (name) {
           return (
@@ -1017,7 +963,7 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
         }
       }
 
-      if (column === 'supplierId') {
+      if (column === FIELD_NAMES.supplierId) {
         const name = supplierLabelById.get(value)
         if (name) {
           return (
@@ -1033,10 +979,7 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
       }
     }
 
-    if (
-      typeof value === 'number' &&
-      (column === 'price' || column === 'unitPrice' || column === 'totalAmount')
-    ) {
+    if (typeof value === 'number' && CURRENCY_COLUMNS.has(column)) {
       return <span className="font-medium tabular-nums">{formatCurrency(value)}</span>
     }
 
@@ -1057,15 +1000,10 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
           </CardDescription>
         </div>
         {isAutoFetchQuery && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isLoading}
+          <RefreshButton
+            loading={isLoading}
             onClick={() => void execute({ path: operation.path, method: operation.method })}
-          >
-            <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} aria-hidden="true" />
-            <span>{DASHBOARD_COPY.syncButton}</span>
-          </Button>
+          />
         )}
       </CardHeader>
       <CardContent className="grid gap-5 pt-5">
@@ -1127,9 +1065,7 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
                       onChange={() => clearFieldError(key)}
                     />
                   )}
-                  {fieldErrors[key] && (
-                    <span className="font-normal text-destructive text-xs">{fieldErrors[key]}</span>
-                  )}
+                  <FieldError message={fieldErrors[key]} />
                 </label>
               )
             })}
@@ -1167,13 +1103,11 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
             {data == null ? (
               <p className="rounded-lg border p-4 text-sm">{COPY.save}</p>
             ) : Array.isArray(data) && data.length === 0 ? (
-              <p className="rounded-lg border p-6 text-center text-muted-foreground text-sm">
-                {COPY.empty}
-              </p>
+              <EmptyState message={COPY.empty} bordered />
             ) : Array.isArray(data) ? (
               <DataTable
                 data={data as Record<string, unknown>[]}
-                searchPlaceholder={`Search ${operation.title.toLowerCase()}…`}
+                searchPlaceholder={TABLE_COPY.searchPrefix(operation.title)}
                 emptyMessage={COPY.empty}
                 columns={Object.keys((data[0] as Record<string, unknown>) ?? {})
                   .filter(isVisibleColumn)

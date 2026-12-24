@@ -14,11 +14,11 @@ import {
   validateUsername,
   type FieldErrors,
 } from '../helpers/validation'
-import { Boxes } from 'lucide-react'
 import { Workspace } from './Workspace'
+import { BrandLogo } from './BrandLogo'
 import { ThemeSwitch } from './ThemeSwitch'
-import { DASHBOARD_COPY } from '../constants/dashboard'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
+import { FieldError } from './ui/field-error'
 import { Input } from './ui/input'
 import { Button } from './ui/button'
 
@@ -31,11 +31,11 @@ function collectErrors(mode: AuthMode, form: FormData): FieldErrors {
   if (mode === AUTH_MODES.login) {
     set(FIELD_NAMES.username, validateUsername(String(form.get(FIELD_NAMES.username) ?? '')))
     set(FIELD_NAMES.password, validateLoginPassword(String(form.get(FIELD_NAMES.password) ?? '')))
-  } else if (mode === 'signup') {
+  } else if (mode === AUTH_MODES.signup) {
     set(FIELD_NAMES.username, validateUsername(String(form.get(FIELD_NAMES.username) ?? '')))
     set(FIELD_NAMES.email, validateEmail(String(form.get(FIELD_NAMES.email) ?? '')))
     set(FIELD_NAMES.password, validateNewPassword(String(form.get(FIELD_NAMES.password) ?? '')))
-  } else if (mode === 'forgot') {
+  } else if (mode === AUTH_MODES.forgot) {
     set(FIELD_NAMES.email, validateEmail(String(form.get(FIELD_NAMES.email) ?? '')))
   } else {
     set(FIELD_NAMES.email, validateEmail(String(form.get(FIELD_NAMES.email) ?? '')))
@@ -52,7 +52,7 @@ function collectErrors(mode: AuthMode, form: FormData): FieldErrors {
 export function Identity() {
   const [session, setSession] = useState<Session | null>(null)
   const [busy, setBusy] = useState(true)
-  const [mode, setMode] = useState<AuthMode>('login')
+  const [mode, setMode] = useState<AuthMode>(AUTH_MODES.login)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [notice, setNotice] = useState('')
@@ -109,17 +109,17 @@ export function Identity() {
     setNotice('')
 
     try {
-      if (mode === 'signup') {
+      if (mode === AUTH_MODES.signup) {
         const username = String(form.get(FIELD_NAMES.username) ?? '').trim()
         const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
         const password = String(form.get(FIELD_NAMES.password) ?? '')
         await auth.register(username, email, password)
         toast.success(COPY.signUpSuccess)
-        switchMode('login', COPY.signUpSuccess)
+        switchMode(AUTH_MODES.login, COPY.signUpSuccess)
         return
       }
 
-      if (mode === 'forgot') {
+      if (mode === AUTH_MODES.forgot) {
         const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
         const result = await auth.forgotPassword(email)
         setResetEmail(email)
@@ -130,18 +130,18 @@ export function Identity() {
         } else {
           toast.info(message)
         }
-        switchMode('reset', message)
+        switchMode(AUTH_MODES.reset, message)
         return
       }
 
-      if (mode === 'reset') {
+      if (mode === AUTH_MODES.reset) {
         const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
         const token = String(form.get(FIELD_NAMES.token) ?? '').trim()
         const newPassword = String(form.get(FIELD_NAMES.newPassword) ?? '')
         await auth.resetPassword(email, token, newPassword)
         setPrefilledToken('')
         toast.success(COPY.passwordResetSuccess)
-        switchMode('login', COPY.passwordResetSuccess)
+        switchMode(AUTH_MODES.login, COPY.passwordResetSuccess)
         return
       }
 
@@ -197,15 +197,7 @@ export function Identity() {
   return (
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between border-b bg-card px-6 py-3">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Boxes className="size-5" />
-          </div>
-          <div>
-            <p className="font-bold text-sm leading-tight">{COPY.brand}</p>
-            <p className="text-muted-foreground text-xs">{DASHBOARD_COPY.suiteSubtitle}</p>
-          </div>
-        </div>
+        <BrandLogo />
         <ThemeSwitch />
       </header>
       <div className="px-4 py-10">
@@ -216,7 +208,7 @@ export function Identity() {
           </CardHeader>
           <CardContent>
             <form key={mode} noValidate onSubmit={handleSubmit} className="grid gap-5">
-              {(mode === 'login' || mode === 'signup') && (
+              {(mode === AUTH_MODES.login || mode === AUTH_MODES.signup) && (
                 <label>
                   {COPY.username}
                   <Input
@@ -226,35 +218,29 @@ export function Identity() {
                     aria-invalid={Boolean(fieldErrors[FIELD_NAMES.username])}
                     onChange={() => clearFieldError(FIELD_NAMES.username)}
                   />
-                  {fieldErrors[FIELD_NAMES.username] && (
-                    <span className="font-normal text-destructive text-xs">
-                      {fieldErrors[FIELD_NAMES.username]}
-                    </span>
-                  )}
+                  <FieldError message={fieldErrors[FIELD_NAMES.username]} />
                 </label>
               )}
 
-              {(mode === 'signup' || mode === 'forgot' || mode === 'reset') && (
+              {(mode === AUTH_MODES.signup ||
+                mode === AUTH_MODES.forgot ||
+                mode === AUTH_MODES.reset) && (
                 <label>
                   {COPY.email}
                   <Input
                     required
                     type="email"
                     name={FIELD_NAMES.email}
-                    defaultValue={mode === 'reset' ? resetEmail : undefined}
+                    defaultValue={mode === AUTH_MODES.reset ? resetEmail : undefined}
                     autoComplete="email"
                     aria-invalid={Boolean(fieldErrors[FIELD_NAMES.email])}
                     onChange={() => clearFieldError(FIELD_NAMES.email)}
                   />
-                  {fieldErrors[FIELD_NAMES.email] && (
-                    <span className="font-normal text-destructive text-xs">
-                      {fieldErrors[FIELD_NAMES.email]}
-                    </span>
-                  )}
+                  <FieldError message={fieldErrors[FIELD_NAMES.email]} />
                 </label>
               )}
 
-              {mode === 'reset' && (
+              {mode === AUTH_MODES.reset && (
                 <label>
                   {COPY.resetToken}
                   <Input
@@ -265,34 +251,26 @@ export function Identity() {
                     aria-invalid={Boolean(fieldErrors[FIELD_NAMES.token])}
                     onChange={() => clearFieldError(FIELD_NAMES.token)}
                   />
-                  {fieldErrors[FIELD_NAMES.token] && (
-                    <span className="font-normal text-destructive text-xs">
-                      {fieldErrors[FIELD_NAMES.token]}
-                    </span>
-                  )}
+                  <FieldError message={fieldErrors[FIELD_NAMES.token]} />
                 </label>
               )}
 
-              {(mode === 'login' || mode === 'signup') && (
+              {(mode === AUTH_MODES.login || mode === AUTH_MODES.signup) && (
                 <label>
                   {COPY.password}
                   <Input
                     required
                     type="password"
                     name={FIELD_NAMES.password}
-                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    autoComplete={mode === AUTH_MODES.signup ? 'new-password' : 'current-password'}
                     aria-invalid={Boolean(fieldErrors[FIELD_NAMES.password])}
                     onChange={() => clearFieldError(FIELD_NAMES.password)}
                   />
-                  {fieldErrors[FIELD_NAMES.password] && (
-                    <span className="font-normal text-destructive text-xs">
-                      {fieldErrors[FIELD_NAMES.password]}
-                    </span>
-                  )}
+                  <FieldError message={fieldErrors[FIELD_NAMES.password]} />
                 </label>
               )}
 
-              {mode === 'reset' && (
+              {mode === AUTH_MODES.reset && (
                 <label>
                   {COPY.newPassword}
                   <Input
@@ -303,11 +281,7 @@ export function Identity() {
                     aria-invalid={Boolean(fieldErrors[FIELD_NAMES.newPassword])}
                     onChange={() => clearFieldError(FIELD_NAMES.newPassword)}
                   />
-                  {fieldErrors[FIELD_NAMES.newPassword] && (
-                    <span className="font-normal text-destructive text-xs">
-                      {fieldErrors[FIELD_NAMES.newPassword]}
-                    </span>
-                  )}
+                  <FieldError message={fieldErrors[FIELD_NAMES.newPassword]} />
                 </label>
               )}
 
@@ -326,19 +300,31 @@ export function Identity() {
               <Button disabled={busy}>{busy ? COPY.loading : titleByMode[mode]}</Button>
 
               <div className="grid gap-2">
-                {mode === 'login' && (
+                {mode === AUTH_MODES.login && (
                   <>
-                    <Button variant="ghost" type="button" onClick={() => switchMode('signup')}>
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      onClick={() => switchMode(AUTH_MODES.signup)}
+                    >
                       {COPY.signUpLink}
                     </Button>
-                    <Button variant="ghost" type="button" onClick={() => switchMode('forgot')}>
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      onClick={() => switchMode(AUTH_MODES.forgot)}
+                    >
                       {COPY.forgotPasswordLink}
                     </Button>
                   </>
                 )}
 
-                {mode !== 'login' && (
-                  <Button variant="ghost" type="button" onClick={() => switchMode('login')}>
+                {mode !== AUTH_MODES.login && (
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    onClick={() => switchMode(AUTH_MODES.login)}
+                  >
                     {COPY.backToLogin}
                   </Button>
                 )}

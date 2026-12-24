@@ -1,5 +1,6 @@
 export const ROUTES = {
   home: '/',
+  assistant: '/assistant',
   task: '/task/:taskId',
   taskPrefix: '/task/',
   wildcard: '*',

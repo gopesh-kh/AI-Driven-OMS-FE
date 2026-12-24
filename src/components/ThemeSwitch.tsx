@@ -14,9 +14,13 @@ export function ThemeSwitch() {
   }, [dark])
 
   return (
-    <Button variant="outline" onClick={() => setDark((previous) => !previous)}>
-      {dark ? <Sun /> : <Moon />}
-      {dark ? COPY.light : COPY.dark}
+    <Button variant="outline" size="sm" onClick={() => setDark((previous) => !previous)}>
+      {dark ? (
+        <Sun className="size-3.5" aria-hidden="true" />
+      ) : (
+        <Moon className="size-3.5" aria-hidden="true" />
+      )}
+      <span>{dark ? COPY.light : COPY.dark}</span>
     </Button>
   )
 }

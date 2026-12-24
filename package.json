@@ -19,6 +19,9 @@
   "dependencies": {
     "@reduxjs/toolkit": "^2.17.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/ai-react": "^1.5.0",
+    "@tanstack/react-charts": "^1.6.1",
+    "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-table": "^8.21.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

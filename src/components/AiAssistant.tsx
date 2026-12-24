@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { useForm } from '@tanstack/react-form'
 import { Send, Sparkles } from 'lucide-react'
 import { inventoryApi, type AiAskResponse } from '../services/api'
 import { toast } from '../services/toast'
@@ -14,7 +15,6 @@ const SUGGESTED_QUESTIONS = [
 ] as const
 
 export function AiAssistant() {
-  const [question, setQuestion] = useState('')
   const [askAi, { isLoading }] = inventoryApi.useAskAiMutation()
   const [response, setResponse] = useState<AiAskResponse | null>(null)
 
@@ -32,13 +32,15 @@ export function AiAssistant() {
     }
 
     setResponse(result.data)
-    setQuestion('')
+    form.reset()
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    void submitQuestion(question)
-  }
+  const form = useForm({
+    defaultValues: { question: '' },
+    onSubmit: async ({ value }) => {
+      await submitQuestion(value.question)
+    },
+  })
 
   return (
     <div className="grid gap-5">
@@ -63,13 +65,27 @@ export function AiAssistant() {
           </div>
         </CardHeader>
         <CardContent className="grid gap-4 pt-5">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              value={question}
-              aria-label="Ask the AI inventory assistant"
-              placeholder="Ask e.g. Show stock valuation or pending approvals..."
-              onChange={(event) => setQuestion(event.target.value)}
-            />
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void form.handleSubmit()
+            }}
+            className="flex flex-col gap-2 sm:flex-row"
+          >
+            <form.Field name="question">
+              {(field) => (
+                <Input
+                  name={field.name}
+                  value={field.state.value}
+                  aria-label="Ask the AI inventory assistant"
+                  placeholder="Ask e.g. Show stock valuation or pending approvals..."
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                />
+              )}
+            </form.Field>
             <Button type="submit" disabled={isLoading} className="shrink-0">
               <Send className="size-4" aria-hidden="true" />
               <span>{isLoading ? 'Thinking…' : 'Ask'}</span>

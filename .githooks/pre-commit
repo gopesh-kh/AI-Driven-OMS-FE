@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+# lint-staged skips deletion-only commits. Still check for broken imports.
+if git diff --cached --quiet --diff-filter=ACMR; then
+  exec node --run check
+fi
+exec node --run precommit

@@ -1,0 +1,158 @@
+import { API_PATHS, HTTP_METHODS, type HttpMethod } from '../constants/api'
+import { FIELD_NAMES, FIELD_TYPES, OPERATION_TITLES } from '../constants/copy'
+import { ALL_STANDARD_ROLES, ROLE_OPTIONS, ROLES, type AccessRole } from '../constants/roles'
+
+export interface Operation {
+  title: string
+  method: HttpMethod
+  path: string
+  fields: Record<string, string>
+  roles: readonly AccessRole[]
+}
+
+const INVENTORY_WRITE_ROLES: readonly AccessRole[] = [ROLES.warehouseManager]
+
+export const actions: Operation[] = [
+  {
+    title: OPERATION_TITLES.warehouseDirectory,
+    method: HTTP_METHODS.get,
+    path: API_PATHS.administrationSites,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.createSite,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.administrationSites,
+    fields: {
+      [FIELD_NAMES.name]: FIELD_TYPES.text,
+      [FIELD_NAMES.parentId]: FIELD_TYPES.site,
+    },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.archiveSite,
+    method: HTTP_METHODS.delete,
+    path: API_PATHS.administrationSiteById,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.site,
+    },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.userDirectory,
+    method: HTTP_METHODS.get,
+    path: API_PATHS.administrationUsers,
+    fields: {},
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.changeAccess,
+    method: HTTP_METHODS.put,
+    path: API_PATHS.administrationUserById,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.role]: ROLE_OPTIONS,
+      [FIELD_NAMES.warehouseId]: FIELD_TYPES.site,
+      [FIELD_NAMES.disabled]: FIELD_TYPES.boolean,
+    },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.catalog,
+    method: HTTP_METHODS.get,
+    path: API_PATHS.catalog,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.newProduct,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.catalog,
+    fields: {
+      [FIELD_NAMES.sku]: FIELD_TYPES.text,
+      [FIELD_NAMES.name]: FIELD_TYPES.text,
+      [FIELD_NAMES.category]: FIELD_TYPES.text,
+      [FIELD_NAMES.unit]: FIELD_TYPES.text,
+      [FIELD_NAMES.price]: FIELD_TYPES.number,
+    },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.editProduct,
+    method: HTTP_METHODS.put,
+    path: API_PATHS.catalogById,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.sku]: FIELD_TYPES.text,
+      [FIELD_NAMES.name]: FIELD_TYPES.text,
+      [FIELD_NAMES.category]: FIELD_TYPES.text,
+      [FIELD_NAMES.unit]: FIELD_TYPES.text,
+      [FIELD_NAMES.price]: FIELD_TYPES.number,
+    },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.stockLimits,
+    method: HTTP_METHODS.put,
+    path: API_PATHS.catalogLimits,
+    fields: {
+      [FIELD_NAMES.productId]: FIELD_TYPES.text,
+      [FIELD_NAMES.warehouseId]: FIELD_TYPES.site,
+      [FIELD_NAMES.safety]: FIELD_TYPES.number,
+      [FIELD_NAMES.reorder]: FIELD_TYPES.number,
+      [FIELD_NAMES.maximum]: FIELD_TYPES.number,
+    },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.stockBalances,
+    method: HTTP_METHODS.get,
+    path: API_PATHS.inventory,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.stockLedger,
+    method: HTTP_METHODS.get,
+    path: API_PATHS.inventoryLedger,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.openingStock,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.inventoryOpening,
+    fields: {
+      [FIELD_NAMES.productId]: FIELD_TYPES.text,
+      [FIELD_NAMES.siteId]: FIELD_TYPES.site,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: INVENTORY_WRITE_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.reserveStock,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.inventoryReserve,
+    fields: {
+      [FIELD_NAMES.productId]: FIELD_TYPES.text,
+      [FIELD_NAMES.siteId]: FIELD_TYPES.site,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: INVENTORY_WRITE_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.releaseStock,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.inventoryRelease,
+    fields: {
+      [FIELD_NAMES.productId]: FIELD_TYPES.text,
+      [FIELD_NAMES.siteId]: FIELD_TYPES.site,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: INVENTORY_WRITE_ROLES,
+  },
+]

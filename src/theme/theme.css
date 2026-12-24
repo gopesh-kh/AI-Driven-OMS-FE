@@ -1,0 +1,130 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Single source of truth for application colors and radius.
+ * Change these palette tokens in one place to re-theme both light and dark modes.
+ */
+:root {
+  --palette-brand-hue: 185;
+  --palette-neutral-hue: 235;
+  --palette-danger-hue: 25;
+  --palette-radius: 0.75rem;
+
+  --palette-light-bg: oklch(0.98 0.008 var(--palette-brand-hue));
+  --palette-light-surface: oklch(1 0 0);
+  --palette-light-fg: oklch(0.22 0.025 var(--palette-neutral-hue));
+  --palette-light-primary: oklch(0.45 0.09 var(--palette-brand-hue));
+  --palette-light-primary-fg: oklch(1 0 0);
+  --palette-light-muted: oklch(0.94 0.014 var(--palette-brand-hue));
+  --palette-light-muted-fg: oklch(0.43 0.03 var(--palette-neutral-hue));
+  --palette-light-border: oklch(0.87 0.02 var(--palette-brand-hue));
+  --palette-light-danger: oklch(0.48 0.18 var(--palette-danger-hue));
+  --palette-light-danger-fg: oklch(1 0 0);
+
+  --palette-dark-bg: oklch(0.17 0.02 var(--palette-neutral-hue));
+  --palette-dark-surface: oklch(0.22 0.025 var(--palette-neutral-hue));
+  --palette-dark-fg: oklch(0.96 0.01 var(--palette-neutral-hue));
+  --palette-dark-primary: oklch(0.8 0.11 var(--palette-brand-hue));
+  --palette-dark-primary-fg: oklch(0.17 0.02 var(--palette-neutral-hue));
+  --palette-dark-muted: oklch(0.29 0.03 var(--palette-neutral-hue));
+  --palette-dark-muted-fg: oklch(0.77 0.03 var(--palette-neutral-hue));
+  --palette-dark-border: oklch(0.38 0.03 var(--palette-neutral-hue));
+  --palette-dark-danger: oklch(0.78 0.13 var(--palette-danger-hue));
+  --palette-dark-danger-fg: oklch(0.17 0.02 var(--palette-neutral-hue));
+
+  color-scheme: light;
+  --background: var(--palette-light-bg);
+  --foreground: var(--palette-light-fg);
+  --card: var(--palette-light-surface);
+  --card-foreground: var(--palette-light-fg);
+  --popover: var(--palette-light-surface);
+  --popover-foreground: var(--palette-light-fg);
+  --primary: var(--palette-light-primary);
+  --primary-foreground: var(--palette-light-primary-fg);
+  --secondary: var(--palette-light-muted);
+  --secondary-foreground: var(--palette-light-fg);
+  --muted: var(--palette-light-muted);
+  --muted-foreground: var(--palette-light-muted-fg);
+  --accent: var(--palette-light-muted);
+  --accent-foreground: var(--palette-light-fg);
+  --destructive: var(--palette-light-danger);
+  --destructive-foreground: var(--palette-light-danger-fg);
+  --border: var(--palette-light-border);
+  --input: var(--palette-light-border);
+  --ring: var(--palette-light-primary);
+  --radius: var(--palette-radius);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: var(--palette-dark-bg);
+  --foreground: var(--palette-dark-fg);
+  --card: var(--palette-dark-surface);
+  --card-foreground: var(--palette-dark-fg);
+  --popover: var(--palette-dark-surface);
+  --popover-foreground: var(--palette-dark-fg);
+  --primary: var(--palette-dark-primary);
+  --primary-foreground: var(--palette-dark-primary-fg);
+  --secondary: var(--palette-dark-muted);
+  --secondary-foreground: var(--palette-dark-fg);
+  --muted: var(--palette-dark-muted);
+  --muted-foreground: var(--palette-dark-muted-fg);
+  --accent: var(--palette-dark-muted);
+  --accent-foreground: var(--palette-dark-fg);
+  --destructive: var(--palette-dark-danger);
+  --destructive-foreground: var(--palette-dark-danger-fg);
+  --border: var(--palette-dark-border);
+  --input: var(--palette-dark-border);
+  --ring: var(--palette-dark-primary);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  select {
+    @apply bg-card border rounded-md p-2 w-full text-sm;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+
+  label {
+    @apply grid gap-2 font-medium text-sm;
+  }
+}

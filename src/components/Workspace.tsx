@@ -37,7 +37,9 @@ import { VALIDATION_MESSAGES } from '../constants/validation'
 import {
   CURRENCY_COLUMNS,
   FRIENDLY_FIELD_LABELS,
+  getColumnLabel,
   HIDDEN_AUDIT_COLUMNS,
+  HIDDEN_AUDIT_HISTORY_COLUMNS,
   NAV_GROUP_LABELS,
   SITE_LOOKUP_COLUMNS,
   WORKSPACE_COPY,
@@ -140,7 +142,18 @@ function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
   return typeof rawValue === 'string' ? rawValue.trim() : rawValue
 }
 
-const isVisibleColumn = (column: string) => !HIDDEN_AUDIT_COLUMNS.has(column)
+const isVisibleColumn = (column: string, operationTitle?: string) => {
+  if (HIDDEN_AUDIT_COLUMNS.has(column)) {
+    return false
+  }
+  if (
+    operationTitle === OPERATION_TITLES.auditHistory &&
+    HIDDEN_AUDIT_HISTORY_COLUMNS.has(column)
+  ) {
+    return false
+  }
+  return true
+}
 
 function findGroupIdForSlug(slug: string | undefined): string | null {
   if (!slug) return null
@@ -922,6 +935,31 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
     })
   }
 
+  function resolveDisplayText(column: string, value: unknown): string {
+    if (value === null || value === undefined) {
+      return ''
+    }
+    if (typeof value === 'boolean') {
+      return value ? A11Y_COPY.yesLabel : A11Y_COPY.noLabel
+    }
+    if (typeof value === 'string') {
+      if (SITE_LOOKUP_COLUMNS.has(column)) {
+        return siteLabelById.get(value) ?? value
+      }
+      if (column === FIELD_NAMES.productId) {
+        return productLabelById.get(value) ?? value
+      }
+      if (column === FIELD_NAMES.supplierId) {
+        return supplierLabelById.get(value) ?? value
+      }
+      return value
+    }
+    if (typeof value === 'object') {
+      return JSON.stringify(value)
+    }
+    return String(value)
+  }
+
   function renderCellValue(column: string, value: unknown) {
     if (value === null || value === undefined) {
       return <span className="text-muted-foreground">{DISPLAY_TOKENS.emptyPlaceholder}</span>
@@ -1109,20 +1147,21 @@ function OperationForm({ operation, session }: { operation: Operation; session: 
                 searchPlaceholder={TABLE_COPY.searchPrefix(operation.title)}
                 emptyMessage={COPY.empty}
                 columns={Object.keys((data[0] as Record<string, unknown>) ?? {})
-                  .filter(isVisibleColumn)
+                  .filter((col) => isVisibleColumn(col, operation.title))
                   .map((col): DataTableColumnDef<Record<string, unknown>> => ({
-                    accessorKey: col,
-                    header: formatLabel(col),
-                    cell: ({ getValue }) => renderCellValue(col, getValue()),
+                    id: col,
+                    accessorFn: (row) => resolveDisplayText(col, row[col]),
+                    header: getColumnLabel(col, formatLabel),
+                    cell: ({ row }) => renderCellValue(col, row.original[col]),
                   }))}
               />
             ) : (
               <dl className="grid gap-2 rounded-lg border bg-muted/40 p-4 text-sm">
                 {Object.entries(data)
-                  .filter(([name]) => isVisibleColumn(name))
+                  .filter(([name]) => isVisibleColumn(name, operation.title))
                   .map(([name, value]) => (
                     <div className="grid gap-1 sm:grid-cols-[10rem_1fr]" key={name}>
-                      <dt className="text-muted-foreground">{formatLabel(name)}</dt>
+                      <dt className="text-muted-foreground">{getColumnLabel(name, formatLabel)}</dt>
                       <dd className="break-all">{renderCellValue(name, value)}</dd>
                     </div>
                   ))}

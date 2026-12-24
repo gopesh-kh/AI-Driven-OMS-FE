@@ -10,8 +10,10 @@ import { DASHBOARD_COPY } from '../constants/dashboard'
 import { A11Y_COPY } from '../constants/accessibility'
 import { OPERATION_TITLES } from '../constants/copy'
 import { DISPLAY_TOKENS, formatOrderCode, RECORD_STATUS, SITE_KINDS } from '../constants/status'
+import { WORKSPACE_COPY } from '../constants/workspace'
 import { formatCurrency, formatNumber, formatPercent } from '../helpers/formatters'
 import { cn } from '../helpers/styles'
+import { DataTable, type DataTableColumnDef } from './ui/data-table'
 import { EmptyState } from './ui/empty-state'
 import { getStatusVariant, StatusBadge } from './ui/status-badge'
 
@@ -328,49 +330,62 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
             {DASHBOARD_COPY.viewAll}
           </button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/60 text-muted-foreground text-xs">
-              <tr>
-                <th className="px-5 py-3 font-medium">{DASHBOARD_COPY.colOrderId}</th>
-                <th className="px-5 py-3 font-medium">{DASHBOARD_COPY.colSite}</th>
-                <th className="px-5 py-3 font-medium">{DASHBOARD_COPY.colOrdered}</th>
-                <th className="px-5 py-3 font-medium">{DASHBOARD_COPY.colReceived}</th>
-                <th className="px-5 py-3 font-medium">{DASHBOARD_COPY.colValue}</th>
-                <th className="px-5 py-3 font-medium">{DASHBOARD_COPY.colStatus}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {purchaseOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={6}>
-                    <EmptyState message={DASHBOARD_COPY.emptyOrders} />
-                  </td>
-                </tr>
-              ) : (
-                purchaseOrders.slice(0, 6).map((order: PurchaseOrderRow) => (
-                  <tr key={order.id} className="hover:bg-muted/40">
-                    <td className="px-5 py-3.5 font-medium text-primary">
-                      {formatOrderCode(order.id)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      {siteNameById.get(order.siteId) ?? DISPLAY_TOKENS.emptyPlaceholder}
-                    </td>
-                    <td className="px-5 py-3.5">{order.orderedQuantity}</td>
-                    <td className="px-5 py-3.5">{order.receivedQuantity}</td>
-                    <td className="px-5 py-3.5 font-semibold">
-                      {formatCurrency(order.totalAmount)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <StatusBadge variant={getStatusVariant(order.status)}>
-                        {order.status}
-                      </StatusBadge>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div className="p-5">
+          {purchaseOrders.length === 0 ? (
+            <EmptyState message={DASHBOARD_COPY.emptyOrders} />
+          ) : (
+            <DataTable
+              data={purchaseOrders as unknown as Record<string, unknown>[]}
+              searchPlaceholder={WORKSPACE_COPY.searchPurchaseOrders}
+              emptyMessage={DASHBOARD_COPY.emptyOrders}
+              defaultPageSize={10}
+              columns={
+                [
+                  {
+                    id: 'id',
+                    accessorFn: (row) => formatOrderCode(String(row.id)),
+                    header: WORKSPACE_COPY.colOrder,
+                    cell: ({ row }) => (
+                      <span className="font-medium text-primary">
+                        {formatOrderCode(String(row.original.id))}
+                      </span>
+                    ),
+                  },
+                  {
+                    id: 'site',
+                    accessorFn: (row) =>
+                      siteNameById.get(String(row.siteId)) ?? DISPLAY_TOKENS.emptyPlaceholder,
+                    header: WORKSPACE_COPY.colLocation,
+                  },
+                  {
+                    accessorKey: 'orderedQuantity',
+                    header: WORKSPACE_COPY.colOrdered,
+                  },
+                  {
+                    accessorKey: 'receivedQuantity',
+                    header: WORKSPACE_COPY.colReceived,
+                  },
+                  {
+                    accessorKey: 'totalAmount',
+                    header: WORKSPACE_COPY.colTotal,
+                    cell: ({ row }) => (
+                      <span className="font-semibold tabular-nums">
+                        {formatCurrency((row.original as unknown as PurchaseOrderRow).totalAmount)}
+                      </span>
+                    ),
+                  },
+                  {
+                    accessorKey: 'status',
+                    header: WORKSPACE_COPY.colStatus,
+                    cell: ({ row }) => {
+                      const status = String(row.original.status)
+                      return <StatusBadge variant={getStatusVariant(status)}>{status}</StatusBadge>
+                    },
+                  },
+                ] satisfies DataTableColumnDef<Record<string, unknown>>[]
+              }
+            />
+          )}
         </div>
       </section>
     </div>

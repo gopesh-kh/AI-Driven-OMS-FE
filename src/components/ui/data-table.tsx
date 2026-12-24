@@ -72,6 +72,7 @@ export function DataTable<TData extends Record<string, unknown>>({
     features: dataTableFeatures,
     data: safeData,
     columns: safeColumns,
+    globalFilterFn: 'includesString',
     state: { sorting, globalFilter },
     initialState: { pagination: { pageIndex: 0, pageSize: defaultPageSize } },
     onSortingChange: setSorting,

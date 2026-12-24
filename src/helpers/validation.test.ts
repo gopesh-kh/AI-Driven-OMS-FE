@@ -4,6 +4,7 @@ import {
   validateEmail,
   validateLoginPassword,
   validateNewPassword,
+  validateOperationFields,
   validateResetToken,
   validateUsername,
 } from './validation'
@@ -34,5 +35,25 @@ describe('auth validation helpers', () => {
     expect(validateLoginPassword('anything')).toBeNull()
     expect(validateResetToken('  ')).toBe(VALIDATION_MESSAGES.tokenRequired)
     expect(validateResetToken('token-value')).toBeNull()
+  })
+
+  it('validates operation fields including threshold ordering and positive quantity', () => {
+    const thresholds = new FormData()
+    thresholds.set('productId', 'not-a-guid')
+    thresholds.set('safety', '10')
+    thresholds.set('reorder', '5')
+    thresholds.set('maximum', '20')
+    const thresholdErrors = validateOperationFields(
+      { productId: 'text', safety: 'number', reorder: 'number', maximum: 'number' },
+      thresholds,
+    )
+    expect(thresholdErrors.productId).toBe(VALIDATION_MESSAGES.invalidGuid('Product Id'))
+    expect(thresholdErrors.reorder).toBe(VALIDATION_MESSAGES.thresholdOrdering)
+
+    const stock = new FormData()
+    stock.set('quantity', '0')
+    expect(validateOperationFields({ quantity: 'number' }, stock).quantity).toBe(
+      VALIDATION_MESSAGES.positiveNumber('Quantity'),
+    )
   })
 })

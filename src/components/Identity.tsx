@@ -62,6 +62,18 @@ export function Identity() {
     setSession(value)
   }
 
+  function clearFieldError(field: string) {
+    setFieldErrors((previous) => {
+      if (!previous[field]) {
+        return previous
+      }
+      const next = { ...previous }
+      delete next[field]
+      return next
+    })
+    setError('')
+  }
+
   function switchMode(nextMode: AuthMode, nextNotice = '') {
     setMode(nextMode)
     setError('')
@@ -208,6 +220,7 @@ export function Identity() {
                 name={FIELD_NAMES.username}
                 autoComplete="username"
                 aria-invalid={Boolean(fieldErrors[FIELD_NAMES.username])}
+                onChange={() => clearFieldError(FIELD_NAMES.username)}
               />
               {fieldErrors[FIELD_NAMES.username] && (
                 <span className="font-normal text-destructive text-xs">
@@ -227,6 +240,7 @@ export function Identity() {
                 defaultValue={mode === 'reset' ? resetEmail : undefined}
                 autoComplete="email"
                 aria-invalid={Boolean(fieldErrors[FIELD_NAMES.email])}
+                onChange={() => clearFieldError(FIELD_NAMES.email)}
               />
               {fieldErrors[FIELD_NAMES.email] && (
                 <span className="font-normal text-destructive text-xs">
@@ -245,6 +259,7 @@ export function Identity() {
                 defaultValue={prefilledToken || undefined}
                 autoComplete="one-time-code"
                 aria-invalid={Boolean(fieldErrors[FIELD_NAMES.token])}
+                onChange={() => clearFieldError(FIELD_NAMES.token)}
               />
               {fieldErrors[FIELD_NAMES.token] && (
                 <span className="font-normal text-destructive text-xs">
@@ -263,6 +278,7 @@ export function Identity() {
                 name={FIELD_NAMES.password}
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                 aria-invalid={Boolean(fieldErrors[FIELD_NAMES.password])}
+                onChange={() => clearFieldError(FIELD_NAMES.password)}
               />
               {fieldErrors[FIELD_NAMES.password] && (
                 <span className="font-normal text-destructive text-xs">
@@ -281,6 +297,7 @@ export function Identity() {
                 name={FIELD_NAMES.newPassword}
                 autoComplete="new-password"
                 aria-invalid={Boolean(fieldErrors[FIELD_NAMES.newPassword])}
+                onChange={() => clearFieldError(FIELD_NAMES.newPassword)}
               />
               {fieldErrors[FIELD_NAMES.newPassword] && (
                 <span className="font-normal text-destructive text-xs">

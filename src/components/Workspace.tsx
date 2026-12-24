@@ -1,4 +1,4 @@
-import { useEffect, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { NavLink, Route, Routes, useParams } from 'react-router-dom'
 import { type Session } from '../services/session'
 import { inventoryApi } from '../services/api'
@@ -8,6 +8,8 @@ import { COPY, FIELD_NAMES, FIELD_TYPES, formatLabel } from '../constants/copy'
 import { HTTP_METHODS } from '../constants/api'
 import { ROLES, type AccessRole } from '../constants/roles'
 import { buildTaskPath, ROUTES } from '../constants/routes'
+import { VALIDATION_MESSAGES } from '../constants/validation'
+import { validateOperationFields, type FieldErrors } from '../helpers/validation'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -27,7 +29,7 @@ function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
     return rawValue === COPY.booleanTrue
   }
 
-  return rawValue
+  return typeof rawValue === 'string' ? rawValue.trim() : rawValue
 }
 
 export function Workspace({ session }: { session: Session }) {
@@ -77,6 +79,7 @@ function Task({ available }: { available: Operation[] }) {
 function OperationForm({ operation }: { operation: Operation }) {
   const { data: sites = [] } = inventoryApi.useSitesQuery()
   const [execute, { data, error, isLoading, isSuccess }] = inventoryApi.useExecuteMutation()
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
 
   useEffect(() => {
     if (error) {
@@ -94,13 +97,32 @@ function OperationForm({ operation }: { operation: Operation }) {
     }
   }, [isSuccess])
 
+  function clearFieldError(key: string) {
+    setFieldErrors((previous) => {
+      if (!previous[key]) {
+        return previous
+      }
+      const next = { ...previous }
+      delete next[key]
+      return next
+    })
+  }
+
   function handleRun(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const validationErrors = validateOperationFields(operation.fields, form)
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors)
+      toast.warning(Object.values(validationErrors)[0])
+      return
+    }
+
+    setFieldErrors({})
     if (operation.method === HTTP_METHODS.delete && !confirm(COPY.archive)) {
       return
     }
 
-    const form = new FormData(event.currentTarget)
     const fields = Object.fromEntries(
       Object.entries(operation.fields).map(([key, type]) => [
         key,
@@ -123,7 +145,7 @@ function OperationForm({ operation }: { operation: Operation }) {
         <CardTitle>{operation.title}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-5">
-        <form onSubmit={handleRun} className="grid gap-4 sm:grid-cols-2">
+        <form noValidate onSubmit={handleRun} className="grid gap-4 sm:grid-cols-2">
           {Object.entries(operation.fields).map(([key, type]) => {
             const choices =
               type === FIELD_TYPES.site
@@ -141,7 +163,11 @@ function OperationForm({ operation }: { operation: Operation }) {
               <label key={key}>
                 {formatLabel(key)}
                 {choices ? (
-                  <select name={key}>
+                  <select
+                    name={key}
+                    aria-invalid={Boolean(fieldErrors[key])}
+                    onChange={() => clearFieldError(key)}
+                  >
                     <option value="">{COPY.none}</option>
                     {choices.map(([value, text]) => (
                       <option key={value} value={value}>
@@ -154,7 +180,12 @@ function OperationForm({ operation }: { operation: Operation }) {
                     name={key}
                     type={type === FIELD_TYPES.number ? 'number' : 'text'}
                     step="any"
+                    aria-invalid={Boolean(fieldErrors[key])}
+                    onChange={() => clearFieldError(key)}
                   />
+                )}
+                {fieldErrors[key] && (
+                  <span className="font-normal text-destructive text-xs">{fieldErrors[key]}</span>
                 )}
               </label>
             )
@@ -163,6 +194,12 @@ function OperationForm({ operation }: { operation: Operation }) {
             {isLoading ? COPY.loading : operation.title}
           </Button>
         </form>
+
+        {Object.keys(fieldErrors).length > 0 && (
+          <p role="alert" className="text-destructive text-sm">
+            {VALIDATION_MESSAGES.fixHighlightedFields}
+          </p>
+        )}
 
         {error && (
           <p role="alert" className="text-destructive">

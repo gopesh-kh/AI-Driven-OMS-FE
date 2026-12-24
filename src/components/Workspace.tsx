@@ -60,6 +60,9 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       OPERATION_TITLES.openingStock,
       OPERATION_TITLES.reserveStock,
       OPERATION_TITLES.releaseStock,
+      OPERATION_TITLES.transfers,
+      OPERATION_TITLES.newTransfer,
+      OPERATION_TITLES.cycleCounts,
     ],
   },
   {
@@ -106,6 +109,9 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       OPERATION_TITLES.sendPurchaseOrder,
       OPERATION_TITLES.receivePurchaseOrder,
       OPERATION_TITLES.returnPurchaseOrder,
+      OPERATION_TITLES.customers,
+      OPERATION_TITLES.newCustomer,
+      OPERATION_TITLES.salesOrders,
     ],
   },
   {
@@ -118,6 +124,8 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       OPERATION_TITLES.evaluateRule,
       OPERATION_TITLES.approvalQueue,
       OPERATION_TITLES.decideApproval,
+      OPERATION_TITLES.auditHistory,
+      OPERATION_TITLES.valuationReport,
     ],
   },
   {

@@ -60,6 +60,21 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
     'See every registered user account, email, assigned role, warehouse scope, and status.',
   [OPERATION_TITLES.changeAccess]:
     'Assign roles (Administrator, WarehouseManager, ProcurementOfficer, SalesExecutive, Auditor), warehouse scope, or disable an account.',
+  [OPERATION_TITLES.transfers]:
+    'Monitor inter-warehouse stock transfers, in-transit shipments, and any quantity discrepancies.',
+  [OPERATION_TITLES.newTransfer]:
+    'Request a stock transfer between two different warehouse locations.',
+  [OPERATION_TITLES.customers]:
+    'View customers and their configured credit limits for sales order checks.',
+  [OPERATION_TITLES.newCustomer]: 'Register a new customer with email and credit limit.',
+  [OPERATION_TITLES.salesOrders]:
+    'Track customer sales orders, reserved quantities, back-orders, and shipments.',
+  [OPERATION_TITLES.cycleCounts]:
+    'Review physical cycle counts, snapshot comparisons, variances, and approval statuses.',
+  [OPERATION_TITLES.auditHistory]:
+    'Inspect the append-only, non-sensitive audit history of inventory changes.',
+  [OPERATION_TITLES.valuationReport]:
+    'View current stock valuation by product and warehouse based on unit selling price.',
 }
 
 export const A11Y_COPY = {

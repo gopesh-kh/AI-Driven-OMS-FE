@@ -34,7 +34,8 @@ describe('auth validation helpers', () => {
     expect(validateLoginPassword('')).toBe(VALIDATION_MESSAGES.passwordRequired)
     expect(validateLoginPassword('anything')).toBeNull()
     expect(validateResetToken('  ')).toBe(VALIDATION_MESSAGES.tokenRequired)
-    expect(validateResetToken('token-value')).toBeNull()
+    expect(validateResetToken('token-value')).toBe(VALIDATION_MESSAGES.tokenLength)
+    expect(validateResetToken('4829')).toBeNull()
   })
 
   it('validates operation fields including threshold ordering and positive quantity', () => {

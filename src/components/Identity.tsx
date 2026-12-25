@@ -269,6 +269,9 @@ export function Identity() {
                   {COPY.resetToken}
                   <Input
                     required
+                    inputMode="numeric"
+                    maxLength={4}
+                    placeholder="1234"
                     name={FIELD_NAMES.token}
                     defaultValue={prefilledToken || undefined}
                     autoComplete="one-time-code"

@@ -61,7 +61,7 @@ export function validateResetToken(raw: string): string | null {
   if (!value) {
     return VALIDATION_MESSAGES.tokenRequired
   }
-  if (value.length > VALIDATION_RULES.tokenMaxLength) {
+  if (!VALIDATION_RULES.otpPattern.test(value)) {
     return VALIDATION_MESSAGES.tokenLength
   }
   return null

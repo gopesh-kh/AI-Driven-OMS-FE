@@ -18,12 +18,11 @@ export const COPY = {
   signUpLink: 'Need an account? Sign up',
   forgotPassword: 'Forgot password',
   forgotPasswordLink: 'Forgot your password?',
-  forgotPasswordHelp: 'Enter your account email to request a password reset token.',
+  forgotPasswordHelp: 'Enter your account email to receive a 4-digit reset OTP.',
   resetPassword: 'Reset password',
-  resetPasswordHelp: 'Enter the reset token and choose a new strong password.',
-  resetToken: 'Reset token',
-  localResetTokenHint:
-    'Local mode reset token generated. Enter it below or use the prefilled value.',
+  resetPasswordHelp: 'Enter the 4-digit OTP and choose a new strong password.',
+  resetToken: '4-digit OTP',
+  localResetTokenHint: 'Local mode 4-digit OTP generated and prefilled below (expires in 10 min).',
   forgotPasswordSent:
     'Contact your administrator to verify your identity and receive a recovery code.',
   passwordResetSuccess: 'Password updated. You can now sign in with your new password.',

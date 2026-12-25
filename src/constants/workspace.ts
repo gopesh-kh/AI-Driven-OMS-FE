@@ -1,12 +1,12 @@
 export const NAV_GROUP_LABELS = {
-  fulfillment: 'Transfers, sales & counts',
-  inventory: 'Inventory',
-  catalog: 'Catalog',
+  fulfillment: 'Orders & Transfers',
+  inventory: 'Stock & Products',
+  catalog: 'Products',
   warehouses: 'Warehouses',
   suppliers: 'Suppliers',
   purchasing: 'Purchasing',
-  governance: 'Approvals & Reports',
-  administration: 'Administration',
+  governance: 'Approvals',
+  administration: 'Team & Setup',
 } as const
 
 export const WORKSPACE_COPY = {

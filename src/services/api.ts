@@ -22,7 +22,13 @@ export type { UserSummary } from './interfaces/UserSummary'
 export type { AiInsightItem } from './interfaces/AiInsightItem'
 import type { AiAskResponse } from './interfaces/AiAskResponse'
 export type { AiAskResponse } from './interfaces/AiAskResponse'
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import {
+  createApi,
+  fetchBaseQuery,
+  type BaseQueryFn,
+  type FetchArgs,
+  type FetchBaseQueryError,
+} from '@reduxjs/toolkit/query/react'
 import {
   ALL_API_TAGS,
   API_HEADERS,
@@ -32,7 +38,10 @@ import {
   PAGINATION_DEFAULTS,
   PAGINATION_HEADERS,
 } from '../constants/api'
+import { CONNECTIVITY_TOAST_COOLDOWN_MS } from '../constants/connectivity'
 import { type AuthState } from '../redux/slices/authSlice'
+import { getConnectivityErrorMessage } from './connectivity'
+import { toast } from './toast'
 
 export function buildPageQuery(params?: PageParams): string {
   const page = Number.isSafeInteger(params?.page)
@@ -72,7 +81,7 @@ export function extractPaginationMeta(headers?: Headers): PaginationMeta | null 
   return { totalCount, page, pageSize, totalPages }
 }
 
-const baseQuery = fetchBaseQuery({
+const rawBaseQuery = fetchBaseQuery({
   baseUrl: API_PATHS.base,
   credentials: 'same-origin',
   prepareHeaders(headers, { getState }) {
@@ -85,6 +94,25 @@ const baseQuery = fetchBaseQuery({
     return headers
   },
 })
+
+let lastConnectivityToastAt = 0
+
+const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
+  args,
+  api,
+  extraOptions,
+) => {
+  const result = await rawBaseQuery(args, api, extraOptions)
+  if (result.error) {
+    const message = getConnectivityErrorMessage(result.error)
+    const now = Date.now()
+    if (message && now - lastConnectivityToastAt >= CONNECTIVITY_TOAST_COOLDOWN_MS) {
+      lastConnectivityToastAt = now
+      toast.error(message)
+    }
+  }
+  return result
+}
 
 function resolveInvalidatedTags(path: string) {
   if (path.startsWith(API_PATHS.administrationSites)) {

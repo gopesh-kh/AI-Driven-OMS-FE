@@ -339,6 +339,13 @@ export const actions: Operation[] = [
     roles: [],
   },
   {
+    title: OPERATION_TITLES.cancelTransfer,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.cancelTransfer,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [ROLES.warehouseManager],
+  },
+  {
     title: OPERATION_TITLES.dispatchTransfer,
     method: HTTP_METHODS.post,
     path: API_PATHS.dispatchTransfer,

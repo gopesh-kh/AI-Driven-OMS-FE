@@ -6,6 +6,7 @@ import { inventoryApi } from '../services/api'
 
 import { toast } from '../services/toast'
 import { type Operation } from '../services/operations'
+import { StockPreview } from './StockPreview'
 import { COPY, FIELD_NAMES, FIELD_TYPES, formatLabel, OPERATION_TITLES } from '../constants/copy'
 import { A11Y_COPY, PAGE_DESCRIPTIONS } from '../constants/accessibility'
 
@@ -117,6 +118,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
     skip: session.role !== ROLES.administrator,
   })
   const [execute, { data, error, isLoading, isSuccess }] = inventoryApi.useExecuteMutation()
+  const [selection, setSelection] = useState<FormData>()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [generatedRefs, setGeneratedRefs] = useState<Record<string, string>>({})
 
@@ -372,7 +374,15 @@ export function OperationForm({ operation, session }: { operation: Operation; se
       </CardHeader>
       <CardContent className="grid gap-5 pt-5">
         {!isAutoFetchQuery && (
-          <form noValidate onSubmit={handleRun} className="grid gap-4 sm:grid-cols-2">
+          <form
+            noValidate
+            onChange={(event) => setSelection(new FormData(event.currentTarget))}
+            onSubmit={handleRun}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            {operation.title === OPERATION_TITLES.newTransfer && (
+              <StockPreview selection={selection} />
+            )}
             {Object.entries(operation.fields).map(([key, type]) => {
               const isReferenceField =
                 key === FIELD_NAMES.reference || key === FIELD_NAMES.referenceId

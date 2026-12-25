@@ -63,6 +63,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       OPERATION_TITLES.transfers,
       OPERATION_TITLES.newTransfer,
       OPERATION_TITLES.approveTransfer,
+      OPERATION_TITLES.cancelTransfer,
       OPERATION_TITLES.dispatchTransfer,
       OPERATION_TITLES.receiveTransfer,
       OPERATION_TITLES.customers,

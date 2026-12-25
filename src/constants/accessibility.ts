@@ -65,6 +65,8 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
     'Monitor inter-warehouse stock transfers, in-transit shipments, and any quantity discrepancies.',
   [OPERATION_TITLES.approveTransfer]:
     'Approve transfer using the record identifiers from the relevant list.',
+  [OPERATION_TITLES.cancelTransfer]:
+    'Release the reservation before dispatch. In-transit transfers cannot be cancelled.',
   [OPERATION_TITLES.dispatchTransfer]:
     'Dispatch transfer using the record identifiers from the relevant list.',
   [OPERATION_TITLES.receiveTransfer]:

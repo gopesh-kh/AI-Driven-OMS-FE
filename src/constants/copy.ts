@@ -1,4 +1,9 @@
 import { REPORTING } from './reporting'
+export const STOCK_PREVIEW = {
+  available: 'Available at source',
+  missing: 'Select a product and source to see availability.',
+  unavailable: 'Balance unavailable. Verify before submitting.',
+} as const
 export const COPY = {
   brand: 'Inventory',
   title: 'Stock & procurement',
@@ -80,6 +85,7 @@ export const OPERATION_TITLES = {
   returnPurchaseOrder: 'Return to supplier',
   transfers: 'Transfers',
   approveTransfer: 'Approve transfer',
+  cancelTransfer: 'Cancel transfer',
   dispatchTransfer: 'Dispatch transfer',
   receiveTransfer: 'Receive transfer',
   newOrder: 'Create sales order',

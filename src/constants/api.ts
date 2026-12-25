@@ -62,6 +62,7 @@ export const API_PATHS = {
   transfers: 'transfers',
   customers: 'customers',
   approveTransfer: 'transfers/:id/approve',
+  cancelTransfer: 'transfers/:id/cancel',
   dispatchTransfer: 'transfers/:id/dispatch',
   receiveTransfer: 'transfers/:id/receive',
   allocateOrder: 'orders/:id/allocate',

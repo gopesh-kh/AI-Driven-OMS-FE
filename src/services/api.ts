@@ -105,7 +105,7 @@ function resolveInvalidatedTags(path: string) {
     return [API_TAGS.purchaseOrders, API_TAGS.balances]
   }
   if (
-    [API_PATHS.orders, API_PATHS.counts, API_PATHS.transfers].some((prefix) =>
+    [API_PATHS.orders, API_PATHS.counts, API_PATHS.transfers, API_PATHS.adjustment].some((prefix) =>
       path.startsWith(prefix),
     )
   )

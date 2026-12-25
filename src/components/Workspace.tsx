@@ -78,6 +78,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       OPERATION_TITLES.pickOrder,
       OPERATION_TITLES.packOrder,
       OPERATION_TITLES.writeOff,
+      OPERATION_TITLES.adjustment,
       OPERATION_TITLES.shipOrder,
       OPERATION_TITLES.cycleCounts,
       OPERATION_TITLES.newCount,

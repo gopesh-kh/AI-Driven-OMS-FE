@@ -81,6 +81,8 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
   [OPERATION_TITLES.pickOrder]: 'Confirm items picked from the reservation.',
   [OPERATION_TITLES.packOrder]: 'Pack previously picked units.',
   [OPERATION_TITLES.writeOff]: 'Accept damaged goods without returning them to saleable stock.',
+  [OPERATION_TITLES.adjustment]:
+    'Enter the physical quantity with a damage, loss or recount reason. Changes require approval.',
   [OPERATION_TITLES.shipOrder]: 'Ship order using the record identifiers from the relevant list.',
   [OPERATION_TITLES.newCount]:
     'Record cycle count using the record identifiers from the relevant list.',

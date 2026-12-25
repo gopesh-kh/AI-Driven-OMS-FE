@@ -1,4 +1,9 @@
 import { REPORTING } from './reporting'
+export const COUNT_COPY = {
+  expected: 'On hand',
+  variance: 'Variance',
+  pending: 'Pending approval',
+} as const
 export const STOCK_PREVIEW = {
   available: 'Available at source',
   missing: 'Select a product and source to see availability.',
@@ -97,6 +102,7 @@ export const OPERATION_TITLES = {
   pickOrder: 'Pick order',
   packOrder: 'Pack order',
   writeOff: 'Write off damaged return',
+  adjustment: 'Request adjustment',
   shipOrder: 'Ship order',
   newCount: 'Record cycle count',
   approveCount: 'Approve count',

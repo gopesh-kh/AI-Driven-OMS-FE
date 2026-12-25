@@ -73,6 +73,7 @@ export const API_PATHS = {
   pickOrder: 'orders/:id/pick',
   packOrder: 'orders/:id/pack',
   writeOff: 'orders/:id/writeoff',
+  adjustment: 'adjustments',
   shipOrder: 'orders/:id/ship',
   approveCount: 'counts/:id/approve',
   orders: 'orders',

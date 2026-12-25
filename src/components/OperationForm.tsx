@@ -381,6 +381,8 @@ export function OperationForm({ operation, session }: { operation: Operation; se
             className="grid gap-4 sm:grid-cols-2"
           >
             {(operation.title === OPERATION_TITLES.newTransfer ||
+              operation.title === OPERATION_TITLES.adjustment ||
+              operation.title === OPERATION_TITLES.newCount ||
               operation.title === OPERATION_TITLES.newOrder) && (
               <StockPreview selection={selection} />
             )}

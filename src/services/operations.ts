@@ -452,6 +452,19 @@ export const actions: Operation[] = [
     roles: [ROLES.warehouseManager],
   },
   {
+    title: OPERATION_TITLES.adjustment,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.adjustment,
+    fields: {
+      [FIELD_NAMES.siteId]: FIELD_TYPES.site,
+      [FIELD_NAMES.productId]: FIELD_TYPES.text,
+      [FIELD_NAMES.countedQuantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reason]: FIELD_TYPES.text,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.warehouseManager],
+  },
+  {
     title: OPERATION_TITLES.shipOrder,
     method: HTTP_METHODS.post,
     path: API_PATHS.shipOrder,

@@ -2,6 +2,8 @@ export const AI_COPY = {
   minLength: 2,
   maxLength: 400,
   longQuestionWarning: 'Enter at most 400 characters.',
+  backtest: (units: number) =>
+    `28-day backtest · absolute error: ${units.toLocaleString(undefined, { maximumFractionDigits: 2 })} units`,
   title: 'AI Assistant',
   description:
     'Ask read-only questions about stock, valuation, approvals, purchase orders, and demand forecasts.',

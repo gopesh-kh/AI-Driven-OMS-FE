@@ -191,6 +191,11 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
                     <p className="text-muted-foreground text-xs">{item.label}</p>
                     <p className="mt-1 font-bold text-lg tracking-tight">{item.value}</p>
                     <p className="mt-0.5 text-muted-foreground text-xs">{item.detail}</p>
+                    {item.backtestErrorUnits != null && (
+                      <p className="mt-2 text-sm font-medium">
+                        {AI_COPY.backtest(item.backtestErrorUnits)}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

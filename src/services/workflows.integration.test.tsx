@@ -37,7 +37,15 @@ it('restricts recovery and approval actions to the administrator', () => {
 it('validates questions, pins a scoped response and clears it when the horizon changes', async () => {
   const pin = vi.fn()
   send.mockResolvedValueOnce(Response.json([]))
-  const answer = { intent: 'overview', source: 'local', answer: 'Scoped result', insights: [] }
+  const answer = {
+    intent: 'demand-forecast',
+    source: 'local',
+    answer: 'Scoped result',
+    insights: [
+      { label: 'A', value: '6', detail: 'Measured', backtestErrorUnits: 0 },
+      { label: 'B', value: '1', detail: 'Sparse', backtestErrorUnits: null },
+    ],
+  }
   send.mockResolvedValueOnce(Response.json(answer))
   render(
     <Provider store={makeStore()}>
@@ -58,6 +66,8 @@ it('validates questions, pins a scoped response and clears it when the horizon c
   fireEvent.change(input, { target: { value: 'a'.repeat(400) } })
   fireEvent.click(ask)
   await screen.findByText(answer.answer)
+  expect(screen.getAllByText(AI_COPY.backtest(0))).toHaveLength(1)
+  expect(screen.getAllByText(/absolute error/)).toHaveLength(1)
   fireEvent.click(screen.getByText(REPORTING.pin))
   expect(pin).toHaveBeenCalledWith(answer)
   fireEvent.change(screen.getByLabelText(REPORTING.horizon), { target: { value: '14' } })

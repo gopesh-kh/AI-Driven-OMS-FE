@@ -107,3 +107,9 @@ Read [the audit](AUDIT.md) for test boundaries, known issues and verification co
 Run npm run check for static analysis, Vitest and the production build. For npm run test:browser, install Chrome and sqlcmd, restore the backend EF tool, and build the sibling Inventory.slnx in Release. The check starts a temporary API on 5287 and Vite on 5288 and uses dedicated LocalDB stores. It verifies a real login, both themes and mobile width using Playwright and axe. It owns and cleans up only its generated stores.
 
 Open the valuation report for CSV, XLSX or Print / Save PDF. Choose Save as PDF in the browser dialog. The spreadsheet uses the loaded report snapshot. The CSV button requests a fresh export.
+
+### Reports and forecast verification
+
+Use the warehouse selector before asking the assistant. Forecasts use shipped units and show the last 28-day absolute error when enough history exists. Pins last for the current workspace session. For PDF use Print / Save PDF.
+
+Run `node --run check` for formatting, lint, tests and build. With Chrome installed run `node print-check.mjs` for multi-page report verification. Run `node --run test:browser` with the sibling backend built in Release, its EF tools restored and SQL Server LocalDB running. The browser check creates isolated business and identity databases.

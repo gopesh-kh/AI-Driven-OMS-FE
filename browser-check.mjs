@@ -104,6 +104,13 @@ try {
   await page.locator('main#main-content').waitFor()
   await page.waitForLoadState('networkidle')
   await inspect('desktop')
+  await page.getByRole('button', { name: 'Open AI Assistant', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Give me a demand forecast summary' }).click()
+  await page
+    .getByText('Insufficient shipment history for a demand estimate.', { exact: true })
+    .waitFor()
+  await inspect('forecast')
+  await page.getByRole('button', { name: 'Close AI Assistant', exact: true }).first().click()
   await page.getByRole('button', { name: 'Dark mode', exact: true }).first().click()
   await page.waitForSelector('html.dark')
   await delay(350)

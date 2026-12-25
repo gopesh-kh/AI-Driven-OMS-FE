@@ -16,7 +16,11 @@ export function valuationRows(data: unknown): (string | number)[][] {
 }
 
 export async function valuationWorkbook(data: unknown) {
-  const rows: Row[] = valuationRows(data).map((row) =>
+  return reportWorkbook(valuationRows(data))
+}
+
+export async function reportWorkbook(values: (string | number)[][]) {
+  const rows: Row[] = values.map((row) =>
     row.map((value) =>
       typeof value === 'number' ? { type: Number, value } : { type: String, value },
     ),
@@ -26,17 +30,20 @@ export async function valuationWorkbook(data: unknown) {
 }
 
 export function printValuation(data: unknown) {
-  const rows = valuationRows(data)
+  printRows(valuationRows(data), VALUATION.title)
+}
+
+export function printRows(rows: (string | number)[][], title: string) {
   const frame = document.createElement('iframe')
-  frame.title = VALUATION.title
+  frame.title = title
   frame.hidden = true
   document.body.append(frame)
   try {
     const view = frame.contentWindow
     if (!view) throw new Error()
-    view.document.title = VALUATION.title
+    view.document.title = title
     const table = view.document.createElement('table')
-    table.createCaption().textContent = VALUATION.title
+    table.createCaption().textContent = title
     const head = table.createTHead()
     const body = table.createTBody()
     rows.forEach((values, index) => {
@@ -47,6 +54,10 @@ export function printValuation(data: unknown) {
         row.append(cell)
       }
     })
+    const style = view.document.createElement('style')
+    style.textContent =
+      '@page{size:A4 landscape;margin:12mm}table{border-collapse:collapse;width:100%;table-layout:fixed;font:10pt sans-serif}th,td{overflow-wrap:anywhere;padding:4pt;text-align:left;border-bottom:1px solid currentColor}tr{break-inside:avoid}thead{display:table-header-group}'
+    view.document.head.append(style)
     view.document.body.append(table)
     view.print()
   } finally {

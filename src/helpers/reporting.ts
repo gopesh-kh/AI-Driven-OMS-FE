@@ -14,6 +14,18 @@ export function downloadReport(content: string, filename: string, mime: string) 
     URL.revokeObjectURL(link.href)
   }
 }
+export function reportRows(rows: Record<string, unknown>[]) {
+  const keys = Object.keys(rows[0] ?? {})
+  return [
+    keys,
+    ...rows.map((row) =>
+      keys.map((key) => {
+        const field = row[key]
+        return typeof field === 'number' ? field : String(field ?? '')
+      }),
+    ),
+  ]
+}
 export function reportCsv(rows: Record<string, unknown>[]) {
   const keys = Object.keys(rows[0] ?? {})
   function field(value: unknown) {

@@ -13,6 +13,7 @@ export const REPORTING = {
   defaultDays: 90,
   defaultHorizon: 7,
   csv: 'Download filtered CSV',
+  workbook: 'inventory-report.xlsx',
   csvFile: 'inventory-report.csv',
   mime: 'text/csv;charset=utf-8',
   fields: { warehouse: 'warehouseId', days: 'days' },

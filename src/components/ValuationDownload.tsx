@@ -1,3 +1,4 @@
+import { API_PATHS, HTTP_METHODS } from '../constants/api'
 import { useState } from 'react'
 import { inventoryApi } from '../services/api'
 import { WORKSPACE_COPY } from '../constants/workspace'
@@ -9,6 +10,9 @@ import { Button } from './ui/button'
 
 export function ValuationDownload({ data }: { data: unknown }) {
   const [download, { reset }] = inventoryApi.useValuationCsvMutation()
+  const [reload, { reset: clear }] = inventoryApi.useExecuteMutation()
+  const current = () =>
+    reload({ path: API_PATHS.reportsValuation, method: HTTP_METHODS.get }).unwrap()
   const [busy, setBusy] = useState(false)
   async function saveCsv() {
     const report = await download().unwrap()
@@ -26,9 +30,9 @@ export function ValuationDownload({ data }: { data: unknown }) {
     { label: WORKSPACE_COPY.download, save: saveCsv },
     {
       label: VALUATION.spreadsheet,
-      save: async () => (await valuationWorkbook(data)).toFile(VALUATION.file),
+      save: async () => (await valuationWorkbook(await current())).toFile(VALUATION.file),
     },
-    { label: VALUATION.print, save: () => printValuation(data) },
+    { label: VALUATION.print, save: async () => printValuation(await current()) },
   ]
   async function run(save: () => void | Promise<void>) {
     setBusy(true)
@@ -37,6 +41,7 @@ export function ValuationDownload({ data }: { data: unknown }) {
     } catch {
       toast.error(COPY.failed)
     } finally {
+      clear()
       setBusy(false)
     }
   }

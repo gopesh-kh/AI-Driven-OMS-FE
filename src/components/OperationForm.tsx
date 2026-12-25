@@ -105,8 +105,7 @@ function getFriendlyFieldLabel(operationTitle: string, key: string): string {
   return formatLabel(key)
 }
 
-import { downloadReport, reportCsv } from '../helpers/reporting'
-import { REPORTING } from '../constants/reporting'
+import { ReportExports } from './ReportExports'
 import { ValuationDownload } from './ValuationDownload'
 export function OperationForm({ operation, session }: { operation: Operation; session: Session }) {
   const { data: sites = [] } = inventoryApi.useSitesQuery()
@@ -357,13 +356,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
         {(operation.title === OPERATION_TITLES.activityReport ||
           operation.title === OPERATION_TITLES.supplierReport) &&
           Array.isArray(data) &&
-          data.length > 0 && (
-            <Button
-              onClick={() => downloadReport(reportCsv(data), REPORTING.csvFile, REPORTING.mime)}
-            >
-              {REPORTING.csv}
-            </Button>
-          )}
+          data.length > 0 && <ReportExports path={operation.path} title={operation.title} />}
         {operation.title === OPERATION_TITLES.valuationReport && <ValuationDownload data={data} />}
         {isAutoFetchQuery && (
           <RefreshButton

@@ -23,12 +23,20 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
   const [warehouse, setWarehouse] = useState('')
   const [days, setDays] = useState<number>(REPORTING.defaultHorizon)
   const [askAi, { isLoading }] = inventoryApi.useAskAiMutation()
+  const [warning, setWarning] = useState<string>()
   const [response, setResponse] = useState<AiAskResponse | null>(null)
 
   async function submitQuestion(rawQuestion: string) {
     const trimmed = rawQuestion.trim()
-    if (trimmed.length < 2) {
-      toast.warning(AI_COPY.shortQuestionWarning)
+    setResponse(null)
+    setWarning(undefined)
+    if (trimmed.length < AI_COPY.minLength || trimmed.length > AI_COPY.maxLength) {
+      const message =
+        trimmed.length < AI_COPY.minLength
+          ? AI_COPY.shortQuestionWarning
+          : AI_COPY.longQuestionWarning
+      setWarning(message)
+      toast.warning(message)
       return
     }
 
@@ -81,19 +89,21 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
               </StatusBadge>
             </div>
           )}
-          <ReportScope
-            warehouse={warehouse}
-            days={days}
-            onWarehouse={(value) => {
-              setWarehouse(value)
-              setResponse(null)
-            }}
-            onDays={(value) => {
-              setDays(value)
-              setResponse(null)
-            }}
-            forecast
-          />
+          <fieldset disabled={isLoading}>
+            <ReportScope
+              warehouse={warehouse}
+              days={days}
+              onWarehouse={(value) => {
+                setWarehouse(value)
+                setResponse(null)
+              }}
+              onDays={(value) => {
+                setDays(value)
+                setResponse(null)
+              }}
+              forecast
+            />
+          </fieldset>
           <form
             noValidate
             onSubmit={(event) => {
@@ -106,12 +116,17 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
             <form.Field name="question">
               {(field) => (
                 <Input
+                  disabled={isLoading}
+                  aria-invalid={!!warning}
                   name={field.name}
                   value={field.state.value}
                   aria-label={AI_COPY.inputLabel}
                   placeholder={AI_COPY.inputPlaceholder}
                   onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
+                  onChange={(event) => {
+                    setWarning(undefined)
+                    field.handleChange(event.target.value)
+                  }}
                 />
               )}
             </form.Field>
@@ -120,6 +135,11 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
               <span>{isLoading ? AI_COPY.thinkingButton : AI_COPY.askButton}</span>
             </Button>
           </form>
+          {warning && (
+            <p role="alert" className="text-sm text-destructive">
+              {warning}
+            </p>
+          )}
 
           <div className="flex flex-wrap gap-2">
             {AI_SUGGESTED_QUESTIONS.map((prompt) => (

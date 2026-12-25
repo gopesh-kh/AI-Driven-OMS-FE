@@ -2,6 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router-dom'
+import { AiAssistant } from '../components/AiAssistant'
+import { AI_COPY } from '../constants/ai'
+import { REPORTING } from '../constants/reporting'
+import { InsightContext } from '../hooks/usePinnedInsight'
 import { Identity } from '../components/Identity'
 import { ThemeSwitch } from '../components/ThemeSwitch'
 import { makeStore } from '../redux/store'
@@ -30,6 +34,35 @@ it('restricts recovery and approval actions to the administrator', () => {
   }
 })
 
+it('validates questions, pins a scoped response and clears it when the horizon changes', async () => {
+  const pin = vi.fn()
+  send.mockResolvedValueOnce(Response.json([]))
+  const answer = { intent: 'overview', source: 'local', answer: 'Scoped result', insights: [] }
+  send.mockResolvedValueOnce(Response.json(answer))
+  render(
+    <Provider store={makeStore()}>
+      <InsightContext.Provider value={{ pin, pinned: null }}>
+        <AiAssistant />
+      </InsightContext.Provider>
+    </Provider>,
+  )
+  const input = screen.getByLabelText(AI_COPY.inputLabel)
+  const ask = screen.getByRole('button', { name: AI_COPY.askButton })
+  for (const question of [' ', 'a'.repeat(401)]) {
+    fireEvent.change(input, { target: { value: question } })
+    fireEvent.click(ask)
+    await screen.findByRole('alert')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+  }
+  expect(send).toHaveBeenCalledTimes(1)
+  fireEvent.change(input, { target: { value: 'a'.repeat(400) } })
+  fireEvent.click(ask)
+  await screen.findByText(answer.answer)
+  fireEvent.click(screen.getByText(REPORTING.pin))
+  expect(pin).toHaveBeenCalledWith(answer)
+  fireEvent.change(screen.getByLabelText(REPORTING.horizon), { target: { value: '14' } })
+  expect(screen.queryByText(answer.answer)).toBeNull()
+})
 const NativeRequest = globalThis.Request
 const send = vi.fn<(request: Request) => Promise<Response>>()
 beforeEach(() => {

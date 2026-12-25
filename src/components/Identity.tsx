@@ -74,7 +74,6 @@ export function Identity() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [notice, setNotice] = useState('')
   const [resetEmail, setResetEmail] = useState('')
-  const [prefilledToken, setPrefilledToken] = useState('')
 
   const applySession = useCallback(
     (value: Session | null) => {
@@ -144,16 +143,10 @@ export function Identity() {
 
       if (mode === AUTH_MODES.forgot) {
         const email = String(form.get(FIELD_NAMES.email) ?? '').trim()
-        const result = await forgotPasswordMutation({ email }).unwrap()
+        await forgotPasswordMutation({ email }).unwrap()
         setResetEmail(email)
-        setPrefilledToken(result.resetToken ?? '')
-        const message = result.resetToken ? COPY.localResetTokenHint : COPY.forgotPasswordSent
-        if (result.resetToken) {
-          toast.warning(message)
-        } else {
-          toast.info(message)
-        }
-        switchMode(AUTH_MODES.reset, message)
+        toast.info(COPY.forgotPasswordSent)
+        switchMode(AUTH_MODES.reset, COPY.forgotPasswordSent)
         return
       }
 
@@ -162,7 +155,6 @@ export function Identity() {
         const token = String(form.get(FIELD_NAMES.token) ?? '').trim()
         const newPassword = String(form.get(FIELD_NAMES.newPassword) ?? '')
         await resetPasswordMutation({ email, token, newPassword }).unwrap()
-        setPrefilledToken('')
         toast.success(COPY.passwordResetSuccess)
         switchMode(AUTH_MODES.login, COPY.passwordResetSuccess)
         return
@@ -273,8 +265,7 @@ export function Identity() {
                     maxLength={4}
                     placeholder="1234"
                     name={FIELD_NAMES.token}
-                    defaultValue={prefilledToken || undefined}
-                    autoComplete="one-time-code"
+                    autoComplete="off"
                     aria-invalid={Boolean(fieldErrors[FIELD_NAMES.token])}
                     onChange={() => clearFieldError(FIELD_NAMES.token)}
                   />

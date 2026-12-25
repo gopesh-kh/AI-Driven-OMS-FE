@@ -368,6 +368,7 @@ export const actions: Operation[] = [
     method: HTTP_METHODS.post,
     path: API_PATHS.orders,
     fields: {
+      [FIELD_NAMES.allowBackorder]: FIELD_TYPES.boolean,
       [FIELD_NAMES.customerId]: FIELD_TYPES.text,
       [FIELD_NAMES.siteId]: FIELD_TYPES.site,
       [FIELD_NAMES.productId]: FIELD_TYPES.text,
@@ -412,6 +413,43 @@ export const actions: Operation[] = [
       [FIELD_NAMES.reference]: FIELD_TYPES.text,
     },
     roles: [ROLES.salesExecutive, ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.editCustomer,
+    method: HTTP_METHODS.put,
+    path: API_PATHS.editCustomer,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.name]: FIELD_TYPES.text,
+      [FIELD_NAMES.email]: FIELD_TYPES.text,
+      [FIELD_NAMES.creditLimit]: FIELD_TYPES.number,
+    },
+    roles: [ROLES.salesExecutive],
+  },
+  {
+    title: OPERATION_TITLES.pickOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.pickOrder,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.packOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.packOrder,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.writeOff,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.writeOff,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.warehouseManager],
   },
   {
     title: OPERATION_TITLES.shipOrder,

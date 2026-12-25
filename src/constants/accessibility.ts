@@ -77,6 +77,10 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
   [OPERATION_TITLES.cancelOrder]: 'Cancel unshipped quantities for the selected sales order.',
   [OPERATION_TITLES.dispatchOrder]: 'Ship part of a reservation for the selected sales order.',
   [OPERATION_TITLES.returnOrder]: 'Return previously shipped items for the selected sales order.',
+  [OPERATION_TITLES.editCustomer]: 'Update protected contact and credit details.',
+  [OPERATION_TITLES.pickOrder]: 'Confirm items picked from the reservation.',
+  [OPERATION_TITLES.packOrder]: 'Pack previously picked units.',
+  [OPERATION_TITLES.writeOff]: 'Accept damaged goods without returning them to saleable stock.',
   [OPERATION_TITLES.shipOrder]: 'Ship order using the record identifiers from the relevant list.',
   [OPERATION_TITLES.newCount]:
     'Record cycle count using the record identifiers from the relevant list.',

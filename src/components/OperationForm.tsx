@@ -380,7 +380,8 @@ export function OperationForm({ operation, session }: { operation: Operation; se
             onSubmit={handleRun}
             className="grid gap-4 sm:grid-cols-2"
           >
-            {operation.title === OPERATION_TITLES.newTransfer && (
+            {(operation.title === OPERATION_TITLES.newTransfer ||
+              operation.title === OPERATION_TITLES.newOrder) && (
               <StockPreview selection={selection} />
             )}
             {Object.entries(operation.fields).map(([key, type]) => {

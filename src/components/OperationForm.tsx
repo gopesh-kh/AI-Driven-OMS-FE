@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
-import { Sparkles } from 'lucide-react'
 import { type Session } from '../services/session'
 import { inventoryApi } from '../services/api'
 
@@ -119,7 +118,15 @@ export function OperationForm({ operation, session }: { operation: Operation; se
   const [execute, { data, error, isLoading, isSuccess }] = inventoryApi.useExecuteMutation()
   const [selection, setSelection] = useState<FormData>()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  const [generatedRefs, setGeneratedRefs] = useState<Record<string, string>>({})
+  const [generatedRefs, setGeneratedRefs] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {}
+    for (const key of Object.keys(operation.fields)) {
+      if (key === FIELD_NAMES.reference || key === FIELD_NAMES.referenceId) {
+        initial[key] = crypto.randomUUID()
+      }
+    }
+    return initial
+  })
 
   const isAutoFetchQuery =
     operation.method === HTTP_METHODS.get && Object.keys(operation.fields).length === 0
@@ -149,6 +156,13 @@ export function OperationForm({ operation, session }: { operation: Operation; se
   useEffect(() => {
     if (isSuccess && !isAutoFetchQuery) {
       toast.success(COPY.save)
+      setGeneratedRefs((prev) => {
+        const next: Record<string, string> = {}
+        for (const key of Object.keys(prev)) {
+          next[key] = crypto.randomUUID()
+        }
+        return next
+      })
     }
   }, [isAutoFetchQuery, isSuccess])
 
@@ -382,6 +396,16 @@ export function OperationForm({ operation, session }: { operation: Operation; se
             {Object.entries(operation.fields).map(([key, type]) => {
               const isReferenceField =
                 key === FIELD_NAMES.reference || key === FIELD_NAMES.referenceId
+              if (isReferenceField) {
+                return <input key={key} type="hidden" name={key} value={generatedRefs[key] ?? ''} />
+              }
+
+              if (isReferenceField) {
+                return (
+                  <input key={key} type="hidden" name={key} value={generatedRefs[key] ?? ''} />
+                )
+              }
+
               const choices = getChoices(key, type)
 
               return (
@@ -400,32 +424,6 @@ export function OperationForm({ operation, session }: { operation: Operation; se
                         </option>
                       ))}
                     </select>
-                  ) : isReferenceField ? (
-                    <div className="flex gap-2">
-                      <Input
-                        name={key}
-                        type="text"
-                        value={generatedRefs[key] ?? ''}
-                        aria-invalid={Boolean(fieldErrors[key])}
-                        onChange={(event) => {
-                          setGeneratedRefs((prev) => ({ ...prev, [key]: event.target.value }))
-                          clearFieldError(key)
-                        }}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="shrink-0"
-                        onClick={() => {
-                          setGeneratedRefs((prev) => ({ ...prev, [key]: crypto.randomUUID() }))
-                          clearFieldError(key)
-                        }}
-                      >
-                        <Sparkles className="size-3.5" aria-hidden="true" />
-                        <span>{A11Y_COPY.generateReference}</span>
-                      </Button>
-                    </div>
                   ) : (
                     <Input
                       name={key}

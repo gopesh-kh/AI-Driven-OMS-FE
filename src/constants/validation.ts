@@ -31,7 +31,7 @@ export const VALIDATION_MESSAGES = {
   tokenRequired: 'Enter the 4-digit OTP.',
   tokenLength: 'OTP must be exactly 4 digits.',
   fieldRequired: (label: string) => `${label} is required.`,
-  invalidGuid: (label: string) => `${label} must be a valid ID.`,
+  invalidGuid: (label: string) => `Please choose a valid ${label}.`,
   invalidNumber: (label: string) => `${label} must be a valid number.`,
   nonNegativeNumber: (label: string) => `${label} must be 0 or greater.`,
   positiveNumber: (label: string) => `${label} must be greater than 0.`,

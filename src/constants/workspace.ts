@@ -45,7 +45,7 @@ export const FRIENDLY_FIELD_LABELS = {
   warehouseId: 'Warehouse',
   sourceSiteId: 'From location',
   destinationSiteId: 'To location',
-  reference: 'Request reference (click Generate ID)',
+  reference: 'Reference',
   archiveSiteId: 'Location to archive',
   changeAccessId: 'User account',
   editProductId: 'Product to edit',
@@ -55,6 +55,10 @@ export const FRIENDLY_FIELD_LABELS = {
 } as const
 
 export const HIDDEN_AUDIT_COLUMNS = new Set([
+  'id',
+  'requestReference',
+  'reference',
+  'referenceId',
   'createdAt',
   'createdBy',
   'updatedAt',

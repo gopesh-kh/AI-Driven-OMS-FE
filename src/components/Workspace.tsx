@@ -34,7 +34,7 @@ import { DASHBOARD_COPY } from '../constants/dashboard'
 import { ALL_API_TAGS } from '../constants/api'
 import { ROLES, type AccessRole } from '../constants/roles'
 import { buildTaskPath, ROUTES } from '../constants/routes'
-import { RECORD_STATUS } from '../constants/status'
+import { AuditHistory } from './AuditHistory'
 
 import { NAV_GROUP_LABELS } from '../constants/workspace'
 
@@ -185,9 +185,9 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
     return findGroupIdForSlug(match?.[1]) ?? 'inventory'
   })
 
-  const { data: approvals = [] } = inventoryApi.useApprovalsQuery()
+  const { data: summary } = inventoryApi.useDashboardQuery()
   const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery()
-  const pendingCount = approvals.filter((item) => item.status === RECORD_STATUS.pending).length
+  const pendingCount = summary?.pendingApprovals ?? 0
 
   const available = actions.filter(
     (action) =>
@@ -520,6 +520,8 @@ function Task({ available, session }: { available: Operation[]; session: Session
     operation.title === OPERATION_TITLES.supplierReport
   )
     return <ActivityReport session={session} operation={operation} />
+  if (operation.title === OPERATION_TITLES.auditHistory)
+    return <AuditHistory session={session} operation={operation} />
   if (operation.title === OPERATION_TITLES.approvalQueue) {
     return <ApprovalQueueView isAdmin={session.role === ROLES.administrator} />
   }

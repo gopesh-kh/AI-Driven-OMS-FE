@@ -1,3 +1,4 @@
+import type { DashboardSummary } from './interfaces/DashboardSummary'
 import type { CommandRequest } from './interfaces/CommandRequest'
 export type { CommandRequest } from './interfaces/CommandRequest'
 import type { PageParams } from './interfaces/PageParams'
@@ -123,6 +124,10 @@ export const inventoryApi = createApi({
   refetchOnFocus: true,
   refetchOnReconnect: true,
   endpoints: (build) => ({
+    dashboard: build.query<DashboardSummary, void>({
+      query: () => API_PATHS.dashboard,
+      providesTags: [...ALL_API_TAGS],
+    }),
     sites: build.query<SiteSummary[], PageParams | void>({
       query: (params) => `${API_PATHS.administrationSites}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.sites],

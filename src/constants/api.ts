@@ -78,6 +78,7 @@ export const API_PATHS = {
   approveCount: 'counts/:id/approve',
   orders: 'orders',
   counts: 'counts',
+  dashboard: 'dashboard',
   audit: 'audit',
   activityReport: 'reports/activity',
   supplierReport: 'reports/suppliers',

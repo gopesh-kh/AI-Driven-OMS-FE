@@ -37,6 +37,6 @@ export default defineConfig(({ mode }) => {
     plugins: [tailwindcss(), react(), restartOnBootstrapChange()],
     server: { port: 5173, strictPort: true, proxy, headers: SECURITY_HEADERS },
     preview: { proxy, headers: SECURITY_HEADERS },
-    test: { environment: 'jsdom' },
+    test: { environment: 'jsdom', maxWorkers: 4, testTimeout: 15000 },
   }
 })

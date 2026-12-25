@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, ArrowUpRight, X } from 'lucide-react'
 import { barY, defineChart, group } from '@tanstack/charts'
 import { scaleBand } from '@tanstack/charts/scales/band'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
@@ -21,24 +21,6 @@ interface DashboardOverviewProps {
   onNavigate: (operationTitle: string) => void
 }
 
-function Sparkline({ positive }: { positive: boolean }) {
-  const strokeColor = positive ? 'var(--success)' : 'var(--destructive)'
-  const pathData = positive ? 'M2 22 L16 17 L30 14 L44 9 L58 4' : 'M2 18 L16 14 L30 16 L44 8 L58 6'
-  return (
-    <svg viewBox="0 0 60 26" className="h-7 w-16 shrink-0" aria-hidden="true">
-      <path d={`${pathData} L58 26 L2 26 Z`} fill={strokeColor} opacity="0.12" />
-      <path
-        d={pathData}
-        fill="none"
-        stroke={strokeColor}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
   const [alertDismissed, setAlertDismissed] = useState(false)
   const { data: sites = [] } = inventoryApi.useSitesQuery()
@@ -46,11 +28,13 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
   const { data: balances = [] } = inventoryApi.useBalancesQuery()
   const { data: suppliers = [] } = inventoryApi.useSuppliersQuery()
   const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery()
-  const { data: approvals = [] } = inventoryApi.useApprovalsQuery()
+  const { data: summary } = inventoryApi.useDashboardQuery()
 
-  const totalOnHand = balances.reduce((sum, row) => sum + Number(row.onHand), 0)
-  const totalAvailable = balances.reduce((sum, row) => sum + Number(row.available), 0)
-  const pendingApprovals = approvals.filter((item) => item.status === RECORD_STATUS.pending)
+  const totalOnHand =
+    summary?.totalOnHand ?? balances.reduce((sum, row) => sum + Number(row.onHand), 0)
+  const totalAvailable =
+    summary?.totalAvailable ?? balances.reduce((sum, row) => sum + Number(row.available), 0)
+  const pendingApprovals = summary?.pendingApprovals ?? 0
   const totalOrderedQty = purchaseOrders.reduce((sum, row) => sum + row.orderedQuantity, 0)
   const totalReceivedQty = purchaseOrders.reduce((sum, row) => sum + row.receivedQuantity, 0)
   const approvedStatuses: readonly string[] = [
@@ -152,14 +136,9 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
       colorClass: 'bg-success',
     },
     {
-      label: DASHBOARD_COPY.healthForecast,
-      value: Math.min(100, Math.max(60, catalog.length * 14)),
-      colorClass: 'bg-warning',
-    },
-    {
       label: DASHBOARD_COPY.healthReturnRate,
       value: pct(
-        balances.reduce((sum, row) => sum + Number(row.reserved), 0),
+        summary?.totalReserved ?? balances.reduce((sum, row) => sum + Number(row.reserved), 0),
         totalOnHand,
       ),
       colorClass: 'bg-destructive',
@@ -170,13 +149,13 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
     <div className="grid gap-5">
       <p className="text-muted-foreground text-sm">{A11Y_COPY.welcomeTagline}</p>
 
-      {!alertDismissed && pendingApprovals.length > 0 && (
+      {!alertDismissed && pendingApprovals > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary-soft px-4 py-2.5 text-sm">
           <div className="flex min-w-0 items-center gap-2.5">
             <AlertTriangle className="size-4 shrink-0 text-primary" />
             <p className="truncate">
               <span className="font-semibold text-foreground">
-                {DASHBOARD_COPY.alertBannerTitle(pendingApprovals.length)}
+                {DASHBOARD_COPY.alertBannerTitle(pendingApprovals)}
               </span>{' '}
               <span className="text-muted-foreground">· {DASHBOARD_COPY.alertBannerBody}</span>
             </p>
@@ -202,33 +181,48 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
         </div>
       )}
 
-      {/* 4 KPI Strip */}
+      {summary && (
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {[
+            [DASHBOARD_COPY.value, formatCurrency(summary.stockValue)],
+            [DASHBOARD_COPY.shortages, summary.shortages],
+            [DASHBOARD_COPY.transit, summary.inTransitTransfers],
+            [DASHBOARD_COPY.sales, summary.openSalesOrders],
+            [DASHBOARD_COPY.recent, summary.shippedLast30Days],
+            [DASHBOARD_COPY.prior, summary.shippedPrior30Days],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-lg border bg-card p-4">
+              <dt>{label}</dt>
+              <dd className="text-xl font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <section className="grid overflow-hidden rounded-xl border bg-card sm:grid-cols-2 lg:grid-cols-4">
         <KpiCell
           label={DASHBOARD_COPY.kpiOnHand}
           value={formatNumber(totalOnHand)}
           trend={DASHBOARD_COPY.kpiInventoryTrend}
-          positive
         />
         <KpiCell
           label={DASHBOARD_COPY.kpiPurchaseOrders}
-          value={String(purchaseOrders.length)}
+          value={String(summary?.openPurchaseOrders ?? purchaseOrders.length)}
           trend={DASHBOARD_COPY.kpiOrdersTrend}
-          positive
+
           bordered
         />
         <KpiCell
           label={DASHBOARD_COPY.kpiCatalogSkus}
-          value={String(catalog.length)}
+          value={String(summary?.activeProducts ?? catalog.length)}
           trend={DASHBOARD_COPY.kpiSkusTrend}
-          positive
+
           bordered
         />
         <KpiCell
           label={DASHBOARD_COPY.kpiPendingApprovals}
-          value={String(pendingApprovals.length)}
+          value={String(pendingApprovals)}
           trend={DASHBOARD_COPY.kpiApprovalsTrend}
-          positive={pendingApprovals.length === 0}
+
           bordered
         />
       </section>
@@ -396,13 +390,13 @@ function KpiCell({
   label,
   value,
   trend,
-  positive,
+
   bordered = false,
 }: {
   label: string
   value: string
   trend: string
-  positive: boolean
+
   bordered?: boolean
 }) {
   return (
@@ -415,21 +409,8 @@ function KpiCell({
       <div className="min-w-0">
         <p className="text-muted-foreground text-xs">{label}</p>
         <p className="mt-1.5 font-bold text-2xl tracking-tight">{value}</p>
-        <p
-          className={cn(
-            'mt-1 flex items-center gap-1 truncate font-medium text-xs',
-            positive ? 'text-success' : 'text-destructive',
-          )}
-        >
-          {positive ? (
-            <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
-          ) : (
-            <ArrowDownRight className="size-3.5 shrink-0" aria-hidden="true" />
-          )}
-          <span className="truncate">{trend}</span>
-        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{trend}</p>
       </div>
-      <Sparkline positive={positive} />
     </div>
   )
 }

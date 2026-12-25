@@ -1,5 +1,6 @@
 import { OPERATION_TITLES } from './copy'
 
+import { REPORTING } from './reporting'
 export const PAGE_DESCRIPTIONS: Record<string, string> = {
   [OPERATION_TITLES.stockBalances]:
     'See how many units are physically on hand, reserved for orders or transfers, and available to use at each warehouse location.',
@@ -62,6 +63,25 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
     'Assign roles (Administrator, WarehouseManager, ProcurementOfficer, SalesExecutive, Auditor), warehouse scope, or disable an account.',
   [OPERATION_TITLES.transfers]:
     'Monitor inter-warehouse stock transfers, in-transit shipments, and any quantity discrepancies.',
+  [OPERATION_TITLES.approveTransfer]:
+    'Approve transfer using the record identifiers from the relevant list.',
+  [OPERATION_TITLES.dispatchTransfer]:
+    'Dispatch transfer using the record identifiers from the relevant list.',
+  [OPERATION_TITLES.receiveTransfer]:
+    'Receive transfer using the record identifiers from the relevant list.',
+  [OPERATION_TITLES.newOrder]:
+    'Create sales order using the record identifiers from the relevant list.',
+  [OPERATION_TITLES.allocateOrder]: 'Reserve a replenished backorder for the selected sales order.',
+  [OPERATION_TITLES.cancelOrder]: 'Cancel unshipped quantities for the selected sales order.',
+  [OPERATION_TITLES.dispatchOrder]: 'Ship part of a reservation for the selected sales order.',
+  [OPERATION_TITLES.returnOrder]: 'Return previously shipped items for the selected sales order.',
+  [OPERATION_TITLES.shipOrder]: 'Ship order using the record identifiers from the relevant list.',
+  [OPERATION_TITLES.newCount]:
+    'Record cycle count using the record identifiers from the relevant list.',
+  [OPERATION_TITLES.approveCount]:
+    'Approve count using the record identifiers from the relevant list.',
+  [OPERATION_TITLES.adminReset]:
+    'Verify the account owner before issuing a code. Deliver it privately and leave this page to clear it.',
   [OPERATION_TITLES.newTransfer]:
     'Request a stock transfer between two different warehouse locations.',
   [OPERATION_TITLES.customers]:
@@ -73,6 +93,8 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
     'Review physical cycle counts, snapshot comparisons, variances, and approval statuses.',
   [OPERATION_TITLES.auditHistory]:
     'Inspect the append-only, non-sensitive audit history of inventory changes.',
+  [OPERATION_TITLES.activityReport]: REPORTING.activityHelp,
+  [OPERATION_TITLES.supplierReport]: REPORTING.supplierHelp,
   [OPERATION_TITLES.valuationReport]:
     'View current stock valuation by product and warehouse based on unit selling price.',
 }

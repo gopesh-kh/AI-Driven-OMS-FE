@@ -1,3 +1,26 @@
+import type { CommandRequest } from './interfaces/CommandRequest'
+export type { CommandRequest } from './interfaces/CommandRequest'
+import type { PageParams } from './interfaces/PageParams'
+export type { PageParams } from './interfaces/PageParams'
+import type { PaginationMeta } from './interfaces/PaginationMeta'
+export type { PaginationMeta } from './interfaces/PaginationMeta'
+import type { SiteSummary } from './interfaces/SiteSummary'
+export type { SiteSummary } from './interfaces/SiteSummary'
+import type { CatalogItem } from './interfaces/CatalogItem'
+export type { CatalogItem } from './interfaces/CatalogItem'
+import type { InventoryBalanceRow } from './interfaces/InventoryBalanceRow'
+export type { InventoryBalanceRow } from './interfaces/InventoryBalanceRow'
+import type { SupplierSummary } from './interfaces/SupplierSummary'
+export type { SupplierSummary } from './interfaces/SupplierSummary'
+import type { PurchaseOrderRow } from './interfaces/PurchaseOrderRow'
+export type { PurchaseOrderRow } from './interfaces/PurchaseOrderRow'
+import type { ApprovalRow } from './interfaces/ApprovalRow'
+export type { ApprovalRow } from './interfaces/ApprovalRow'
+import type { UserSummary } from './interfaces/UserSummary'
+export type { UserSummary } from './interfaces/UserSummary'
+export type { AiInsightItem } from './interfaces/AiInsightItem'
+import type { AiAskResponse } from './interfaces/AiAskResponse'
+export type { AiAskResponse } from './interfaces/AiAskResponse'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import {
   ALL_API_TAGS,
@@ -7,36 +30,21 @@ import {
   HTTP_METHODS,
   PAGINATION_DEFAULTS,
   PAGINATION_HEADERS,
-  type HttpMethod,
 } from '../constants/api'
 import { type AuthState } from '../redux/slices/authSlice'
 
-export interface CommandRequest {
-  path: string
-  method: HttpMethod
-  body?: unknown
-}
-
-export interface PageParams {
-  page?: number
-  pageSize?: number
-}
-
-export interface PaginationMeta {
-  totalCount: number
-  page: number
-  pageSize: number
-  totalPages: number
-}
-
 export function buildPageQuery(params?: PageParams): string {
-  const page = Math.max(1, params?.page ?? PAGINATION_DEFAULTS.page)
-  const pageSize = Math.min(200, Math.max(1, params?.pageSize ?? PAGINATION_DEFAULTS.pageSize))
+  const page = Number.isSafeInteger(params?.page)
+    ? Math.max(1, params?.page ?? 1)
+    : PAGINATION_DEFAULTS.page
+  const pageSize = Number.isSafeInteger(params?.pageSize)
+    ? Math.min(PAGINATION_DEFAULTS.pageSize, Math.max(1, params?.pageSize ?? 1))
+    : PAGINATION_DEFAULTS.pageSize
   return `?page=${page}&pageSize=${pageSize}`
 }
 
 export function extractPaginationMeta(headers?: Headers): PaginationMeta | null {
-  if (!headers) {
+  if (!headers || Object.values(PAGINATION_HEADERS).some((name) => !headers.get(name)?.trim())) {
     return null
   }
 
@@ -46,7 +54,12 @@ export function extractPaginationMeta(headers?: Headers): PaginationMeta | null 
   const totalPages = Number(headers.get(PAGINATION_HEADERS.totalPages))
 
   if (
-    !Number.isFinite(totalCount) ||
+    ![totalCount, page, pageSize, totalPages].every(Number.isSafeInteger) ||
+    totalCount < 0 ||
+    page < 1 ||
+    totalPages < 0 ||
+    pageSize > PAGINATION_DEFAULTS.pageSize ||
+    totalPages !== Math.ceil(totalCount / pageSize) ||
     !Number.isFinite(page) ||
     !Number.isFinite(pageSize) ||
     !Number.isFinite(totalPages) ||
@@ -56,87 +69,6 @@ export function extractPaginationMeta(headers?: Headers): PaginationMeta | null 
   }
 
   return { totalCount, page, pageSize, totalPages }
-}
-
-export interface SiteSummary {
-  id: string
-  kind: string
-  name: string
-  warehouseId?: string
-}
-
-export interface CatalogItem {
-  id: string
-  sku: string
-  name: string
-  category: string
-  unit: string
-  price: number
-}
-
-export interface InventoryBalanceRow {
-  warehouseId: string
-  siteId: string
-  productId: string
-  onHand: number
-  reserved: number
-  available: number
-}
-
-export interface SupplierSummary {
-  id: string
-  name: string
-  contactName: string
-  contactEmail: string
-  leadTimeDays: number
-  active: boolean
-}
-
-export interface PurchaseOrderRow {
-  id: string
-  supplierId: string
-  warehouseId: string
-  siteId: string
-  productId: string
-  orderedQuantity: number
-  receivedQuantity: number
-  returnedQuantity: number
-  netReceived: number
-  unitPrice: number
-  totalAmount: number
-  status: string
-}
-
-export interface ApprovalRow {
-  id: string
-  ruleKind: string
-  ruleVersion: number
-  value: number
-  threshold: number
-  status: string
-  reason: string
-}
-
-export interface UserSummary {
-  id: string
-  userName: string
-  email: string
-  role: string
-  warehouseId: string | null
-  disabled: boolean
-}
-
-export interface AiInsightItem {
-  label: string
-  value: string
-  detail: string
-}
-
-export interface AiAskResponse {
-  intent: string
-  source: string
-  answer: string
-  insights: AiInsightItem[]
 }
 
 const baseQuery = fetchBaseQuery({
@@ -172,6 +104,12 @@ function resolveInvalidatedTags(path: string) {
   if (path.startsWith(API_PATHS.purchaseOrders)) {
     return [API_TAGS.purchaseOrders, API_TAGS.balances]
   }
+  if (
+    [API_PATHS.orders, API_PATHS.counts, API_PATHS.transfers].some((prefix) =>
+      path.startsWith(prefix),
+    )
+  )
+    return [API_TAGS.balances]
   if (path.startsWith(API_PATHS.rules)) {
     return [API_TAGS.approvals]
   }
@@ -213,8 +151,14 @@ export const inventoryApi = createApi({
       query: (params) => `${API_PATHS.administrationUsers}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.users],
     }),
-    askAi: build.mutation<AiAskResponse, { question: string }>({
+    askAi: build.mutation<
+      AiAskResponse,
+      { question: string; warehouseId?: string; horizonDays?: number }
+    >({
       query: (body) => ({ url: API_PATHS.aiAsk, method: HTTP_METHODS.post, body }),
+    }),
+    valuationCsv: build.mutation<string, void>({
+      query: () => ({ url: API_PATHS.exportValuation, responseHandler: 'text' }),
     }),
     execute: build.mutation<unknown, CommandRequest>({
       query: ({ path, method, body }) => ({ url: path, method, body }),

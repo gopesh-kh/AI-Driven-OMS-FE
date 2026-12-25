@@ -79,6 +79,10 @@ const GUID_FIELDS = new Set<string>([
   FIELD_NAMES.parentId,
   FIELD_NAMES.reference,
   FIELD_NAMES.supplierId,
+  FIELD_NAMES.customerId,
+  FIELD_NAMES.sourceSiteId,
+  FIELD_NAMES.destinationSiteId,
+  FIELD_NAMES.referenceId,
 ])
 
 export function validateOperationFields(
@@ -103,9 +107,28 @@ export function validateOperationFields(
       continue
     }
 
+    if (key === FIELD_NAMES.contactEmail || key === FIELD_NAMES.email) {
+      const message = validateEmail(raw)
+      if (message) errors[key] = message
+    }
+    if (key === FIELD_NAMES.destinationSiteId && raw === form.get(FIELD_NAMES.sourceSiteId))
+      errors[key] = VALIDATION_MESSAGES.sameSite
     if (type === FIELD_TYPES.number) {
       const numeric = Number(raw)
-      if (!Number.isFinite(numeric)) {
+      const integerFields: readonly string[] = [
+        FIELD_NAMES.countedQuantity,
+        FIELD_NAMES.quantity,
+        FIELD_NAMES.safety,
+        FIELD_NAMES.reorder,
+        FIELD_NAMES.maximum,
+        FIELD_NAMES.leadTimeDays,
+      ]
+      if (
+        !Number.isFinite(numeric) ||
+        (integerFields.includes(key) &&
+          (!Number.isInteger(numeric) || numeric > VALIDATION_RULES.maxQuantity)) ||
+        (key === FIELD_NAMES.leadTimeDays && numeric > VALIDATION_RULES.maxLeadDays)
+      ) {
         errors[key] = VALIDATION_MESSAGES.invalidNumber(fieldLabel)
       } else if (key === FIELD_NAMES.quantity && numeric <= 0) {
         errors[key] = VALIDATION_MESSAGES.positiveNumber(fieldLabel)

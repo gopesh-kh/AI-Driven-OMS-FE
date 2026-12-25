@@ -1,14 +1,8 @@
-import { API_PATHS, HTTP_METHODS, type HttpMethod } from '../constants/api'
+import type { Operation } from './interfaces/Operation'
+export type { Operation } from './interfaces/Operation'
+import { API_PATHS, HTTP_METHODS } from '../constants/api'
 import { FIELD_NAMES, FIELD_TYPES, OPERATION_TITLES } from '../constants/copy'
 import { ALL_STANDARD_ROLES, ROLE_OPTIONS, ROLES, type AccessRole } from '../constants/roles'
-
-export interface Operation {
-  title: string
-  method: HttpMethod
-  path: string
-  fields: Record<string, string>
-  roles: readonly AccessRole[]
-}
 
 const INVENTORY_WRITE_ROLES: readonly AccessRole[] = [ROLES.warehouseManager]
 const RULE_KIND_OPTIONS = [
@@ -47,6 +41,13 @@ export const actions: Operation[] = [
     fields: {
       [FIELD_NAMES.id]: FIELD_TYPES.site,
     },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.adminReset,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.adminReset,
+    fields: { [FIELD_NAMES.email]: FIELD_TYPES.text },
     roles: [],
   },
   {
@@ -331,6 +332,108 @@ export const actions: Operation[] = [
     roles: [ROLES.warehouseManager, ROLES.procurementOfficer],
   },
   {
+    title: OPERATION_TITLES.approveTransfer,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.approveTransfer,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [],
+  },
+  {
+    title: OPERATION_TITLES.dispatchTransfer,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.dispatchTransfer,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.receiveTransfer,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.receiveTransfer,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.newOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.orders,
+    fields: {
+      [FIELD_NAMES.customerId]: FIELD_TYPES.text,
+      [FIELD_NAMES.siteId]: FIELD_TYPES.site,
+      [FIELD_NAMES.productId]: FIELD_TYPES.text,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.unitPrice]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.salesExecutive],
+  },
+  {
+    title: OPERATION_TITLES.allocateOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.allocateOrder,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [ROLES.salesExecutive, ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.cancelOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.cancelOrder,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [ROLES.salesExecutive],
+  },
+  {
+    title: OPERATION_TITLES.dispatchOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.dispatchOrder,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.salesExecutive, ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.returnOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.returnOrder,
+    fields: {
+      [FIELD_NAMES.id]: FIELD_TYPES.text,
+      [FIELD_NAMES.quantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.salesExecutive, ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.shipOrder,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.shipOrder,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [ROLES.salesExecutive, ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.newCount,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.counts,
+    fields: {
+      [FIELD_NAMES.siteId]: FIELD_TYPES.site,
+      [FIELD_NAMES.productId]: FIELD_TYPES.text,
+      [FIELD_NAMES.countedQuantity]: FIELD_TYPES.number,
+      [FIELD_NAMES.reason]: FIELD_TYPES.text,
+      [FIELD_NAMES.reference]: FIELD_TYPES.text,
+    },
+    roles: [ROLES.warehouseManager],
+  },
+  {
+    title: OPERATION_TITLES.approveCount,
+    method: HTTP_METHODS.post,
+    path: API_PATHS.approveCount,
+    fields: { [FIELD_NAMES.id]: FIELD_TYPES.text },
+    roles: [],
+  },
+  {
     title: OPERATION_TITLES.transfers,
     method: HTTP_METHODS.get,
     path: API_PATHS.transfers,
@@ -388,6 +491,20 @@ export const actions: Operation[] = [
     path: API_PATHS.audit,
     fields: {},
     roles: [ROLES.auditor],
+  },
+  {
+    title: OPERATION_TITLES.activityReport,
+    path: API_PATHS.activityReport,
+    method: HTTP_METHODS.get,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
+  },
+  {
+    title: OPERATION_TITLES.supplierReport,
+    path: API_PATHS.supplierReport,
+    method: HTTP_METHODS.get,
+    fields: {},
+    roles: ALL_STANDARD_ROLES,
   },
   {
     title: OPERATION_TITLES.valuationReport,

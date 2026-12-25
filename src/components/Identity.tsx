@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { type Session } from '../services/session'
 import { inventoryApi } from '../services/api'
 import {
@@ -24,7 +24,7 @@ import {
   validateUsername,
   type FieldErrors,
 } from '../helpers/validation'
-import { Workspace } from './Workspace'
+const Workspace = lazy(async () => ({ default: (await import('./Workspace')).Workspace }))
 import { BrandLogo } from './BrandLogo'
 import { ThemeSwitch } from './ThemeSwitch'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
@@ -183,22 +183,24 @@ export function Identity() {
 
   if (session) {
     return (
-      <Workspace
-        session={session}
-        onLogout={() =>
-          logoutMutation()
-            .unwrap()
-            .then(() => {
-              applySession(null)
-              toast.info(COPY.logout)
-            })
-            .catch((caught) => {
-              const message = extractRtkErrorMessage(caught, COPY.failed)
-              setError(message)
-              toast.error(message)
-            })
-        }
-      />
+      <Suspense fallback={<p role="status">{COPY.loading}</p>}>
+        <Workspace
+          session={session}
+          onLogout={() =>
+            logoutMutation()
+              .unwrap()
+              .then(() => {
+                applySession(null)
+                toast.info(COPY.logout)
+              })
+              .catch((caught) => {
+                const message = extractRtkErrorMessage(caught, COPY.failed)
+                setError(message)
+                toast.error(message)
+              })
+          }
+        />
+      </Suspense>
     )
   }
 

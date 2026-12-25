@@ -12,7 +12,8 @@ export function makeStore(preloadedState?: Partial<RootState>) {
     reducer: rootReducer,
     preloadedState,
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(inventoryApi.middleware),
-    devTools: import.meta.env.DEV,
+    // RTK mutation metadata can contain sign-in form fields. Keep it out of DevTools.
+    devTools: false,
   })
 
   setupListeners(configuredStore.dispatch)

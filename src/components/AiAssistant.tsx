@@ -1,3 +1,8 @@
+import { REPORTING } from '../constants/reporting'
+import { usePinnedInsight } from '../hooks/usePinnedInsight'
+import { ReportScope } from './ReportScope'
+import { downloadReport } from '../helpers/reporting'
+import { API_HEADERS } from '../constants/api'
 import { useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { Send, Sparkles } from 'lucide-react'
@@ -14,6 +19,9 @@ export interface AiAssistantProps {
 }
 
 export function AiAssistant({ compact = false }: AiAssistantProps) {
+  const { pin } = usePinnedInsight()
+  const [warehouse, setWarehouse] = useState('')
+  const [days, setDays] = useState<number>(REPORTING.defaultHorizon)
   const [askAi, { isLoading }] = inventoryApi.useAskAiMutation()
   const [response, setResponse] = useState<AiAskResponse | null>(null)
 
@@ -24,7 +32,11 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
       return
     }
 
-    const result = await askAi({ question: trimmed })
+    const result = await askAi({
+      question: trimmed,
+      warehouseId: warehouse || undefined,
+      horizonDays: days,
+    })
     if ('error' in result) {
       toast.error(AI_COPY.requestError)
       return
@@ -69,6 +81,19 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
               </StatusBadge>
             </div>
           )}
+          <ReportScope
+            warehouse={warehouse}
+            days={days}
+            onWarehouse={(value) => {
+              setWarehouse(value)
+              setResponse(null)
+            }}
+            onDays={(value) => {
+              setDays(value)
+              setResponse(null)
+            }}
+            forecast
+          />
           <form
             noValidate
             onSubmit={(event) => {
@@ -123,6 +148,19 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
             </div>
           </CardHeader>
           <CardContent className="grid gap-4 pt-4">
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => pin(response)}>
+                {REPORTING.pin}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  downloadReport(JSON.stringify(response), REPORTING.file, API_HEADERS.json)
+                }
+              >
+                {REPORTING.save}
+              </Button>
+            </div>
             <p className="text-sm leading-relaxed">{response.answer}</p>
             {response.insights.length > 0 && (
               <div

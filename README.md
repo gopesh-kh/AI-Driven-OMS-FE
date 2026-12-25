@@ -53,7 +53,7 @@ Open **http://localhost:5173** in your browser.
 - **Overview Dashboard** with live KPIs, supply chain health bars, **TanStack Charts** grouped bar chart, and searchable **Recent purchase orders** table.
 - **Data Tables (`@tanstack/react-table` v9)** across every view with live resolved-name search, column sorting, and pagination.
 - **Floating AI Assistant** bubble in the bottom-right corner powered by **TanStack Form** and the backend's free local rule engine.
-- **Theme Switch (Light / Dark):** All colors are driven from a single `--palette-*` / `--brand-hue` block in `src/theme/theme.css`.
+- **Theme Switch (Light / Dark):** All colors are driven from a single `--palette-*` / `--palette-brand-hue` block in `src/theme/theme.css`.
 - **Shared UI Components & Constants:** Common `StatusBadge`, `EmptyState`, `FieldError`, `BrandLogo`, `RefreshButton`, and feature-scoped constants under `src/constants/`.
 
 ---
@@ -95,5 +95,15 @@ git hook run pre-commit
 | --- | --- |
 | API / SQL shows disconnected | Make sure `AI-Driven-OMS-BE` is running on port `5180` and verify `API_TARGET` in `.env.local`, then restart `npm run dev` |
 | `git commit` hook fails with Node not found | Ensure Node.js is on your Git client's `PATH` and run `npm run prepare` |
-| Want to change the entire app's theme color | Edit `--brand-hue` once in `src/theme/theme.css` (updates both light and dark modes) |
+| Want to change the entire app's theme color | Edit `--palette-brand-hue` once in `src/theme/theme.css` (updates both light and dark modes) |
 | Need a clean install | Delete `node_modules` and run `npm ci` |
+
+## Verification and project status
+
+Read [the audit](AUDIT.md) for test boundaries, known issues and verification commands. The [implementation table](PLAN.md) separates working features from pending acceptance work.
+
+## Browser verification
+
+Run npm run check for static analysis, Vitest and the production build. For npm run test:browser, install Chrome and sqlcmd, restore the backend EF tool, and build the sibling Inventory.slnx in Release. The check starts a temporary API on 5287 and Vite on 5288 and uses dedicated LocalDB stores. It verifies a real login, both themes and mobile width using Playwright and axe. It owns and cleans up only its generated stores.
+
+Open the valuation report for CSV, XLSX or Print / Save PDF. Choose Save as PDF in the browser dialog. The spreadsheet uses the loaded report snapshot. The CSV button requests a fresh export.

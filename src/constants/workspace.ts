@@ -1,4 +1,5 @@
 export const NAV_GROUP_LABELS = {
+  fulfillment: 'Transfers, sales & counts',
   inventory: 'Inventory',
   catalog: 'Catalog',
   warehouses: 'Warehouses',
@@ -9,6 +10,9 @@ export const NAV_GROUP_LABELS = {
 } as const
 
 export const WORKSPACE_COPY = {
+  download: 'Download CSV',
+  filename: 'valuation.csv',
+  mime: 'text/csv;charset=utf-8',
   approveAction: 'Approve',
   rejectAction: 'Reject',
   submitAction: 'Submit',

@@ -17,6 +17,8 @@ export const AI_COPY = {
 } as const
 
 export const AI_SUGGESTED_QUESTIONS = [
+  'Show low stock at my warehouse',
+  'Show the top ten quarterly sellers',
   'Show stock valuation and top stocked products',
   'Which approvals are pending right now?',
   'Give me a demand forecast summary',

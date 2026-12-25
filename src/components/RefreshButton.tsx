@@ -15,7 +15,13 @@ export function RefreshButton({
   hideLabelOnMobile = false,
 }: RefreshButtonProps) {
   return (
-    <Button variant="outline" size="sm" onClick={onClick} disabled={loading}>
+    <Button
+      aria-label={DASHBOARD_COPY.syncButton}
+      variant="outline"
+      size="sm"
+      onClick={onClick}
+      disabled={loading}
+    >
       <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" />
       <span className={hideLabelOnMobile ? 'hidden sm:inline' : undefined}>
         {DASHBOARD_COPY.syncButton}

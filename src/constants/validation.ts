@@ -1,4 +1,6 @@
 export const VALIDATION_RULES = {
+  maxQuantity: 2147483647,
+  maxLeadDays: 365,
   usernameMinLength: 3,
   usernameMaxLength: 64,
   emailMaxLength: 256,
@@ -15,6 +17,7 @@ export const VALIDATION_RULES = {
 } as const
 
 export const VALIDATION_MESSAGES = {
+  sameSite: 'Select a different destination site.',
   usernameRequired: 'Username is required.',
   usernameLength: 'Username must be between 3 and 64 characters.',
   usernameFormat: 'Username may contain only letters, numbers, dots, underscores and hyphens.',

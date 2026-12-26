@@ -1,4 +1,5 @@
 export const NAV_GROUP_LABELS = {
+  reports: 'Reports',
   fulfillment: 'Orders & Transfers',
   inventory: 'Stock & Products',
   catalog: 'Products',

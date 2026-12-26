@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { store } from './redux/store'
 import { Setup } from './pages/Setup'
 import { Toaster } from './components/ui/toaster'
+import './i18n'
 import './theme/theme.css'
 
 createRoot(document.getElementById('root')!).render(

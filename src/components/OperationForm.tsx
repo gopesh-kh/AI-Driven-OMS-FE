@@ -1,3 +1,13 @@
+import { useInventoryLookups } from '../hooks/useInventoryLookups'
+import { useOperationPage } from '../hooks/useOperationPage'
+import { ServerPageControls } from './ServerPageControls'
+import { extractRtkErrorMessage } from '../services/apiError'
+import {
+  getFriendlyFieldLabel,
+  isVisibleColumn,
+  parseFieldValue,
+  PURCHASE_ORDER_ACTIONS,
+} from '../helpers/operationFields'
 import { useLanguage } from '../hooks/useLanguage'
 import { useEffect, useState, type FormEvent } from 'react'
 
@@ -10,20 +20,13 @@ import { StockPreview } from './StockPreview'
 import { COPY, FIELD_NAMES, FIELD_TYPES, formatLabel, OPERATION_TITLES } from '../constants/copy'
 import { A11Y_COPY, PAGE_DESCRIPTIONS } from '../constants/accessibility'
 
-import { HTTP_METHODS } from '../constants/api'
+import { HTTP_METHODS, PAGINATION_DEFAULTS } from '../constants/api'
 import { ROLES } from '../constants/roles'
 
 import { DISPLAY_TOKENS, formatOrderCode, RECORD_STATUS } from '../constants/status'
 import { TABLE_COPY } from '../constants/table'
 import { VALIDATION_MESSAGES } from '../constants/validation'
-import {
-  CURRENCY_COLUMNS,
-  FRIENDLY_FIELD_LABELS,
-  getColumnLabel,
-  HIDDEN_AUDIT_COLUMNS,
-  HIDDEN_AUDIT_HISTORY_COLUMNS,
-  SITE_LOOKUP_COLUMNS,
-} from '../constants/workspace'
+import { CURRENCY_COLUMNS, getColumnLabel, SITE_LOOKUP_COLUMNS } from '../constants/workspace'
 import { formatCurrency, formatDateTime } from '../helpers/formatters'
 import { isFieldRequired, validateOperationFields, type FieldErrors } from '../helpers/validation'
 
@@ -38,87 +41,38 @@ import { FieldError } from './ui/field-error'
 import { RequiredMark } from './ui/required-mark'
 import { getStatusVariant, StatusBadge } from './ui/status-badge'
 
-function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
-  if (!rawValue) {
-    return null
-  }
-
-  if (type === FIELD_TYPES.number) {
-    return Number(rawValue)
-  }
-
-  if (type === FIELD_TYPES.boolean) {
-    return rawValue === COPY.booleanTrue
-  }
-
-  return typeof rawValue === 'string' ? rawValue.trim() : rawValue
-}
-
-const isVisibleColumn = (column: string, operationTitle?: string) => {
-  if (HIDDEN_AUDIT_COLUMNS.has(column)) {
-    return false
-  }
-  if (
-    operationTitle === OPERATION_TITLES.auditHistory &&
-    HIDDEN_AUDIT_HISTORY_COLUMNS.has(column)
-  ) {
-    return false
-  }
-  return true
-}
-
-function getFriendlyFieldLabel(operationTitle: string, key: string): string {
-  if (key === FIELD_NAMES.parentId) return FRIENDLY_FIELD_LABELS.parentId
-  if (key === FIELD_NAMES.productId) return FRIENDLY_FIELD_LABELS.productId
-  if (key === FIELD_NAMES.supplierId) return FRIENDLY_FIELD_LABELS.supplierId
-  if (key === FIELD_NAMES.siteId) return FRIENDLY_FIELD_LABELS.siteId
-  if (key === FIELD_NAMES.warehouseId) return FRIENDLY_FIELD_LABELS.warehouseId
-  if (key === FIELD_NAMES.sourceSiteId) return FRIENDLY_FIELD_LABELS.sourceSiteId
-  if (key === FIELD_NAMES.destinationSiteId) return FRIENDLY_FIELD_LABELS.destinationSiteId
-  if (key === FIELD_NAMES.reference || key === FIELD_NAMES.referenceId) {
-    return FRIENDLY_FIELD_LABELS.reference
-  }
-  if (key === FIELD_NAMES.id) {
-    if (operationTitle === OPERATION_TITLES.archiveSite) return FRIENDLY_FIELD_LABELS.archiveSiteId
-    if (operationTitle === OPERATION_TITLES.changeAccess) {
-      return FRIENDLY_FIELD_LABELS.changeAccessId
-    }
-    if (operationTitle === OPERATION_TITLES.editProduct) return FRIENDLY_FIELD_LABELS.editProductId
-    if (
-      operationTitle === OPERATION_TITLES.editSupplier ||
-      operationTitle === OPERATION_TITLES.addSupplierPrice
-    ) {
-      return FRIENDLY_FIELD_LABELS.supplierTargetId
-    }
-    if (operationTitle === OPERATION_TITLES.decideApproval) {
-      return FRIENDLY_FIELD_LABELS.decideApprovalId
-    }
-    if (
-      operationTitle === OPERATION_TITLES.submitPurchaseOrder ||
-      operationTitle === OPERATION_TITLES.approvePurchaseOrder ||
-      operationTitle === OPERATION_TITLES.sendPurchaseOrder ||
-      operationTitle === OPERATION_TITLES.receivePurchaseOrder ||
-      operationTitle === OPERATION_TITLES.returnPurchaseOrder
-    ) {
-      return FRIENDLY_FIELD_LABELS.purchaseOrderId
-    }
-  }
-  return formatLabel(key)
-}
-
 import { ReportExports } from './ReportExports'
 import { ValuationDownload } from './ValuationDownload'
 export function OperationForm({ operation, session }: { operation: Operation; session: Session }) {
   const { t, locale } = useLanguage()
-  const { data: sites = [] } = inventoryApi.useSitesQuery()
-  const { data: catalog = [] } = inventoryApi.useCatalogQuery()
-  const { data: suppliers = [] } = inventoryApi.useSuppliersQuery()
-  const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery()
-  const { data: approvals = [] } = inventoryApi.useApprovalsQuery()
-  const { data: users = [] } = inventoryApi.useUsersQuery(undefined, {
-    skip: session.role !== ROLES.administrator,
+  const {
+    sites,
+    catalog,
+    suppliers,
+    siteNameById: siteLabelById,
+    productLabelById,
+    supplierNameById: supplierLabelById,
+  } = useInventoryLookups({ skip: operation.title === OPERATION_TITLES.auditHistory })
+  const needsPurchaseOrders = PURCHASE_ORDER_ACTIONS.has(operation.title)
+  const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery(undefined, {
+    skip: !needsPurchaseOrders,
   })
-  const [execute, { data, error, isLoading, isSuccess }] = inventoryApi.useExecuteMutation()
+  const { data: approvals = [] } = inventoryApi.useApprovalsQuery(undefined, {
+    skip: operation.title !== OPERATION_TITLES.decideApproval,
+  })
+  const { data: users = [] } = inventoryApi.useUsersQuery(undefined, {
+    skip: session.role !== ROLES.administrator || operation.title !== OPERATION_TITLES.changeAccess,
+  })
+  const [execute, command] = inventoryApi.useExecuteMutation()
+  const paging = useOperationPage(operation)
+  const pageResult = paging.result
+  const pagination = pageResult.data?.pagination
+  const data = paging.enabled ? pageResult.data?.rows : command.data
+  const error = paging.enabled ? pageResult.error : command.error
+  const isLoading = paging.enabled ? pageResult.isFetching : command.isLoading
+  const isSuccess = paging.enabled ? pageResult.isSuccess : command.isSuccess
+  const errorMessage = error ? extractRtkErrorMessage(error, COPY.failed) : null
+  const missingPageHeaders = paging.enabled && isSuccess && !pagination
   const [selection, setSelection] = useState<FormData>()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [generatedRefs, setGeneratedRefs] = useState<Record<string, string>>(() => {
@@ -134,27 +88,15 @@ export function OperationForm({ operation, session }: { operation: Operation; se
   const isAutoFetchQuery =
     operation.method === HTTP_METHODS.get && Object.keys(operation.fields).length === 0
 
-  const siteLabelById = new Map(sites.map((site) => [site.id, site.name]))
-  const productLabelById = new Map(
-    catalog.map((product) => [product.id, `${product.name} (${product.sku})`]),
-  )
-  const supplierLabelById = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]))
-
   useEffect(() => {
-    if (isAutoFetchQuery) {
+    if (isAutoFetchQuery && !paging.enabled) {
       void execute({ path: operation.path, method: operation.method })
     }
-  }, [execute, isAutoFetchQuery, operation.method, operation.path])
+  }, [execute, isAutoFetchQuery, operation.method, operation.path, paging.enabled])
 
   useEffect(() => {
-    if (error) {
-      const message =
-        'data' in error && typeof error.data === 'object' && error.data && 'title' in error.data
-          ? String(error.data.title)
-          : COPY.failed
-      toast.error(message)
-    }
-  }, [error])
+    if (errorMessage && !paging.enabled) toast.error(errorMessage)
+  }, [errorMessage, paging.enabled])
 
   useEffect(() => {
     if (isSuccess && !isAutoFetchQuery) {
@@ -182,7 +124,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
 
   function getChoices(key: string, type: string): Array<[string, string]> | null {
     if (type === FIELD_TYPES.site) {
-      return sites.map((site) => [site.id, `${site.kind} · ${site.name}`])
+      return sites.map((site) => [site.id, `${t(site.kind)} · ${site.name}`])
     }
     if (key === FIELD_NAMES.productId && catalog.length > 0) {
       return catalog.map((product) => [product.id, `${product.name} (${product.sku})`])
@@ -192,7 +134,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
     }
     if (key === FIELD_NAMES.id) {
       if (operation.title === OPERATION_TITLES.changeAccess && users.length > 0) {
-        return users.map((user) => [user.id, `${user.userName} (${user.email} · ${user.role})`])
+        return users.map((user) => [user.id, `${user.userName} (${user.email} · ${t(user.role)})`])
       }
       if (operation.title === OPERATION_TITLES.editProduct && catalog.length > 0) {
         return catalog.map((product) => [product.id, `${product.name} (${product.sku})`])
@@ -212,17 +154,10 @@ export function OperationForm({ operation, session }: { operation: Operation; se
             `${formatLabel(item.ruleKind)} ${DISPLAY_TOKENS.versionPrefix}${item.ruleVersion} · ${item.value} vs ${item.threshold}`,
           ])
       }
-      if (
-        (operation.title === OPERATION_TITLES.submitPurchaseOrder ||
-          operation.title === OPERATION_TITLES.approvePurchaseOrder ||
-          operation.title === OPERATION_TITLES.sendPurchaseOrder ||
-          operation.title === OPERATION_TITLES.receivePurchaseOrder ||
-          operation.title === OPERATION_TITLES.returnPurchaseOrder) &&
-        purchaseOrders.length > 0
-      ) {
+      if (needsPurchaseOrders && purchaseOrders.length > 0) {
         return purchaseOrders.map((order) => [
           order.id,
-          `${formatOrderCode(order.id)} · ${productLabelById.get(order.productId) ?? DISPLAY_TOKENS.itemFallback} · ${order.receivedQuantity}/${order.orderedQuantity} · ${order.status}`,
+          `${formatOrderCode(order.id)} · ${productLabelById.get(order.productId) ?? DISPLAY_TOKENS.itemFallback} · ${order.receivedQuantity}/${order.orderedQuantity} · ${t(order.status)}`,
         ])
       }
     }
@@ -302,7 +237,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
     if (typeof value === 'boolean') {
       return (
         <StatusBadge variant={value ? 'success' : 'muted'}>
-          {value ? A11Y_COPY.yesLabel : A11Y_COPY.noLabel}
+          {t(value ? A11Y_COPY.yesLabel : A11Y_COPY.noLabel)}
         </StatusBadge>
       )
     }
@@ -380,7 +315,10 @@ export function OperationForm({ operation, session }: { operation: Operation; se
         {isAutoFetchQuery && (
           <RefreshButton
             loading={isLoading}
-            onClick={() => void execute({ path: operation.path, method: operation.method })}
+            onClick={() => {
+              if (paging.enabled) void pageResult.refetch()
+              else void execute({ path: operation.path, method: operation.method })
+            }}
           />
         )}
       </CardHeader>
@@ -431,7 +369,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
                       <option value="">{t(COPY.none)}</option>
                       {choices.map(([value, text]) => (
                         <option key={value} value={value}>
-                          {text}
+                          {t(text)}
                         </option>
                       ))}
                     </select>
@@ -457,7 +395,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
 
         {Object.keys(fieldErrors).length > 0 && (
           <p role="alert" className="text-destructive text-sm">
-            {VALIDATION_MESSAGES.fixHighlightedFields}
+            {t(VALIDATION_MESSAGES.fixHighlightedFields)}
           </p>
         )}
 
@@ -467,19 +405,14 @@ export function OperationForm({ operation, session }: { operation: Operation; se
           </p>
         )}
 
-        {error && (
+        {(errorMessage || missingPageHeaders) && (
           <p role="alert" className="text-destructive text-sm">
-            {'data' in error &&
-            typeof error.data === 'object' &&
-            error.data &&
-            'title' in error.data
-              ? String(error.data.title)
-              : COPY.failed}
+            {t(errorMessage ?? TABLE_COPY.pageUnavailable)}
           </p>
         )}
 
         {isSuccess && (
-          <section aria-live="polite">
+          <section aria-live="polite" aria-busy={isLoading} className="grid gap-3">
             {data == null ? (
               <p className="rounded-lg border p-4 text-sm">{t(COPY.save)}</p>
             ) : Array.isArray(data) && data.length === 0 ? (
@@ -487,7 +420,9 @@ export function OperationForm({ operation, session }: { operation: Operation; se
             ) : Array.isArray(data) ? (
               <DataTable
                 data={data as Record<string, unknown>[]}
-                searchPlaceholder={TABLE_COPY.searchPrefix(operation.title)}
+                searchPlaceholder={TABLE_COPY.defaultSearchPlaceholder}
+                serverPaged={paging.enabled}
+                defaultPageSize={paging.enabled ? PAGINATION_DEFAULTS.pageSize : undefined}
                 emptyMessage={t(COPY.empty)}
                 columns={Object.keys((data[0] as Record<string, unknown>) ?? {})
                   .filter((col) => isVisibleColumn(col, operation.title))
@@ -511,6 +446,14 @@ export function OperationForm({ operation, session }: { operation: Operation; se
                     </div>
                   ))}
               </dl>
+            )}
+            {pagination && (pagination.totalCount > 0 || pagination.page > 1) && (
+              <ServerPageControls
+                pagination={pagination}
+                busy={isLoading}
+                onPage={paging.changePage}
+                onPageSize={paging.changeSize}
+              />
             )}
           </section>
         )}

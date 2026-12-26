@@ -34,7 +34,7 @@ export const COPY = {
   password: 'Password',
   newPassword: 'New password',
   passwordHelp: 'Use 12+ characters with uppercase, lowercase, a number and a symbol.',
-  signInHelp: 'Sign in with your account, create a new one, or reset your password.',
+  signInHelp: 'Sign in to manage or view stock.',
   dark: 'Dark mode',
   light: 'Light mode',
   access: 'Workspace',

@@ -327,13 +327,13 @@ export function Identity() {
 
               {notice && (
                 <p role="status" className="text-muted-foreground text-sm">
-                  {notice}
+                  {t(notice)}
                 </p>
               )}
 
               {error && (
                 <p role="alert" className="text-destructive text-sm">
-                  {error}
+                  {t(error)}
                 </p>
               )}
 

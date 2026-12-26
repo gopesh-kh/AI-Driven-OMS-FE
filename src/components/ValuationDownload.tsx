@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage'
 import { API_PATHS, HTTP_METHODS } from '../constants/api'
 import { useState } from 'react'
 import { inventoryApi } from '../services/api'
@@ -9,6 +10,7 @@ import { toast } from '../services/toast'
 import { Button } from './ui/button'
 
 export function ValuationDownload({ data }: { data: unknown }) {
+  const { t } = useLanguage()
   const [download, { reset }] = inventoryApi.useValuationCsvMutation()
   const [reload, { reset: clear }] = inventoryApi.useExecuteMutation()
   const current = () =>
@@ -54,7 +56,7 @@ export function ValuationDownload({ data }: { data: unknown }) {
           disabled={busy || !Array.isArray(data)}
           onClick={() => void run(save)}
         >
-          {label}
+          {t(label)}
         </Button>
       ))}
     </div>

@@ -23,18 +23,17 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Download,
-  FileSpreadsheet,
-  FileText,
   LayoutGrid,
   Search,
   Table2,
   X,
 } from 'lucide-react'
+import { useLanguage } from '../../hooks/useLanguage'
+import { LANGUAGE } from '../../constants/language'
 import { TABLE_COPY, TABLE_PAGE_SIZES } from '../../constants/table'
 import { useViewMode } from '../../hooks/useViewMode'
-import { exportRowsAsCsv, exportRowsAsExcel, exportRowsAsPdf } from '../../helpers/tableExport'
 import { Button } from './button'
+import { ExportMenu } from './export-menu'
 import { Input } from './input'
 import { cn } from '../../helpers/styles'
 
@@ -69,6 +68,8 @@ export interface DataTableProps<TData extends Record<string, unknown>> {
   emptyMessage?: string
   defaultPageSize?: number
   exportTitle?: string
+  showTools?: boolean
+  serverPaged?: boolean
 }
 
 export function DataTable<TData extends Record<string, unknown>>({
@@ -78,7 +79,11 @@ export function DataTable<TData extends Record<string, unknown>>({
   emptyMessage = TABLE_COPY.defaultEmptyMessage,
   defaultPageSize = TABLE_PAGE_SIZES[0],
   exportTitle = TABLE_COPY.defaultExportName,
+  showTools = false,
+  serverPaged = false,
 }: DataTableProps<TData>) {
+  const { language, t } = useLanguage()
+  const inHindi = language === LANGUAGE.hindi
   const [sorting, setSorting] = useState<SortingState>([])
   const [globalFilter, setGlobalFilter] = useState('')
   const { viewMode, setViewMode } = useViewMode('table')
@@ -91,6 +96,7 @@ export function DataTable<TData extends Record<string, unknown>>({
     data: safeData,
     columns: safeColumns,
     globalFilterFn: 'includesString',
+    enableSorting: !serverPaged,
     state: { sorting, globalFilter },
     initialState: { pagination: { pageIndex: 0, pageSize: defaultPageSize } },
     onSortingChange: setSorting,
@@ -120,113 +126,85 @@ export function DataTable<TData extends Record<string, unknown>>({
 
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="relative w-full max-w-xs">
-          <Search
-            className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-4 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            value={globalFilter}
-            aria-label={searchPlaceholder}
-            placeholder={searchPlaceholder}
-            onChange={(event) => setGlobalFilter(event.target.value)}
-            className="h-9 bg-card pr-8 pl-8 text-xs"
-          />
-          {globalFilter && (
-            <button
-              type="button"
-              aria-label={TABLE_COPY.clearSearch}
-              onClick={() => setGlobalFilter('')}
-              className="-translate-y-1/2 absolute top-1/2 right-2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-xs">
-            {TABLE_COPY.recordCount(filteredCount)}
-          </span>
-
-          <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
-            <button
-              type="button"
-              aria-pressed={viewMode === 'table'}
-              onClick={() => setViewMode('table')}
-              className={cn(
-                'inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-xs transition-colors',
-                viewMode === 'table'
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <Table2 className="size-3.5" aria-hidden="true" />
-              <span>{TABLE_COPY.viewTable}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={viewMode === 'cards'}
-              onClick={() => setViewMode('cards')}
-              className={cn(
-                'inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-xs transition-colors',
-                viewMode === 'cards'
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <LayoutGrid className="size-3.5" aria-hidden="true" />
-              <span>{TABLE_COPY.viewCards}</span>
-            </button>
+      {!serverPaged && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="relative w-full max-w-xs">
+            <Search
+              className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              value={globalFilter}
+              aria-label={t(searchPlaceholder)}
+              placeholder={t(searchPlaceholder)}
+              onChange={(event) => setGlobalFilter(event.target.value)}
+              className="h-9 bg-card pr-8 pl-8 text-xs"
+            />
+            {globalFilter && (
+              <button
+                type="button"
+                aria-label={t(TABLE_COPY.clearSearch)}
+                onClick={() => setGlobalFilter('')}
+                className="-translate-y-1/2 absolute top-1/2 right-2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={filteredCount === 0}
-            onClick={() => {
-              const { headers, rows } = getExportPayload()
-              exportRowsAsCsv(headers, rows, exportTitle)
-            }}
-          >
-            <Download className="size-3.5" aria-hidden="true" />
-            <span>{TABLE_COPY.exportCsv}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={filteredCount === 0}
-            onClick={() => {
-              const { headers, rows } = getExportPayload()
-              exportRowsAsExcel(headers, rows, exportTitle)
-            }}
-          >
-            <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-            <span>{TABLE_COPY.exportExcel}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={filteredCount === 0}
-            onClick={() => {
-              const { headers, rows } = getExportPayload()
-              exportRowsAsPdf(headers, rows, exportTitle)
-            }}
-          >
-            <FileText className="size-3.5" aria-hidden="true" />
-            <span>{TABLE_COPY.exportPdf}</span>
-          </Button>
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-muted-foreground text-xs">
+              {(inHindi ? TABLE_COPY.hindiRecordCount : TABLE_COPY.recordCount)(filteredCount)}
+            </span>
 
-      {viewMode === 'cards' ? (
+            {showTools && (
+              <>
+                <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'table'}
+                    onClick={() => setViewMode('table')}
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-xs transition-colors',
+                      viewMode === 'table'
+                        ? 'bg-card text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    <Table2 className="size-3.5" aria-hidden="true" />
+                    <span>{t(TABLE_COPY.viewTable)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'cards'}
+                    onClick={() => setViewMode('cards')}
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-xs transition-colors',
+                      viewMode === 'cards'
+                        ? 'bg-card text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    <LayoutGrid className="size-3.5" aria-hidden="true" />
+                    <span>{t(TABLE_COPY.viewCards)}</span>
+                  </button>
+                </div>
+
+                <ExportMenu
+                  disabled={filteredCount === 0}
+                  getData={getExportPayload}
+                  exportTitle={exportTitle}
+                />
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showTools && viewMode === 'cards' ? (
         table.getRowModel().rows.length === 0 ? (
           <p className="rounded-lg border px-4 py-8 text-center text-muted-foreground text-sm">
-            {emptyMessage}
+            {t(emptyMessage)}
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -305,7 +283,7 @@ export function DataTable<TData extends Record<string, unknown>>({
                     colSpan={columns.length}
                     className="px-4 py-8 text-center text-muted-foreground text-sm"
                   >
-                    {emptyMessage}
+                    {t(emptyMessage)}
                   </td>
                 </tr>
               ) : (
@@ -324,49 +302,54 @@ export function DataTable<TData extends Record<string, unknown>>({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <span>{TABLE_COPY.rowsPerPage}</span>
-          <select
-            aria-label={TABLE_COPY.rowsPerPage}
-            value={pageSize}
-            onChange={(event) => table.setPageSize(Number(event.target.value))}
-            className="h-8 w-auto rounded-md border bg-card px-2 text-xs"
-          >
-            {TABLE_PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </div>
+      {!serverPaged && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span>{t(TABLE_COPY.rowsPerPage)}</span>
+            <select
+              aria-label={t(TABLE_COPY.rowsPerPage)}
+              value={pageSize}
+              onChange={(event) => table.setPageSize(Number(event.target.value))}
+              className="h-8 w-auto rounded-md border bg-card px-2 text-xs"
+            >
+              {TABLE_PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">
-            {TABLE_COPY.pageIndicator(pageIndex + 1, pageCount)}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label={TABLE_COPY.previousPage}
-            disabled={!table.getCanPreviousPage()}
-            onClick={() => table.previousPage()}
-          >
-            <ChevronLeft className="size-3.5" aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label={TABLE_COPY.nextPage}
-            disabled={!table.getCanNextPage()}
-            onClick={() => table.nextPage()}
-          >
-            <ChevronRight className="size-3.5" aria-hidden="true" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground">
+              {(inHindi ? TABLE_COPY.hindiPageIndicator : TABLE_COPY.pageIndicator)(
+                pageIndex + 1,
+                pageCount,
+              )}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={t(TABLE_COPY.previousPage)}
+              disabled={!table.getCanPreviousPage()}
+              onClick={() => table.previousPage()}
+            >
+              <ChevronLeft className="size-3.5" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={t(TABLE_COPY.nextPage)}
+              disabled={!table.getCanNextPage()}
+              onClick={() => table.nextPage()}
+            >
+              <ChevronRight className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage'
 import { Check, Send } from 'lucide-react'
 import { type Session } from '../services/session'
 import { inventoryApi, type PurchaseOrderRow } from '../services/api'
@@ -26,6 +27,7 @@ import { EmptyState } from './ui/empty-state'
 import { getStatusVariant, StatusBadge } from './ui/status-badge'
 
 export function PurchaseOrdersView({ session }: { session: Session }) {
+  const { t, locale } = useLanguage()
   const { data: orders = [], isLoading, refetch } = inventoryApi.usePurchaseOrdersQuery()
   const { data: sites = [] } = inventoryApi.useSitesQuery()
   const { data: catalog = [] } = inventoryApi.useCatalogQuery()
@@ -57,23 +59,23 @@ export function PurchaseOrdersView({ session }: { session: Session }) {
       <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
         <div className="space-y-1">
           <CardTitle>{OPERATION_TITLES.purchaseOrders}</CardTitle>
-          <CardDescription>{PAGE_DESCRIPTIONS[OPERATION_TITLES.purchaseOrders]}</CardDescription>
+          <CardDescription>{t(PAGE_DESCRIPTIONS[OPERATION_TITLES.purchaseOrders])}</CardDescription>
         </div>
         <RefreshButton onClick={() => void refetch()} loading={isLoading} />
       </CardHeader>
       <CardContent className="pt-5">
         {orders.length === 0 ? (
-          <EmptyState message={COPY.empty} />
+          <EmptyState message={t(COPY.empty)} />
         ) : (
           <DataTable
             data={orders as unknown as Record<string, unknown>[]}
-            searchPlaceholder={WORKSPACE_COPY.searchPurchaseOrders}
-            emptyMessage={COPY.empty}
+            searchPlaceholder={t(WORKSPACE_COPY.searchPurchaseOrders)}
+            emptyMessage={t(COPY.empty)}
             columns={
               [
                 {
                   accessorKey: 'id',
-                  header: WORKSPACE_COPY.colOrder,
+                  header: t(WORKSPACE_COPY.colOrder),
                   cell: ({ row }) => (
                     <span className="font-medium text-primary">
                       {formatOrderCode(String(row.original.id))}
@@ -84,45 +86,45 @@ export function PurchaseOrdersView({ session }: { session: Session }) {
                   id: 'supplier',
                   accessorFn: (row) =>
                     supplierById.get(String(row.supplierId)) ?? DISPLAY_TOKENS.emptyPlaceholder,
-                  header: WORKSPACE_COPY.colSupplier,
+                  header: t(WORKSPACE_COPY.colSupplier),
                 },
                 {
                   id: 'product',
                   accessorFn: (row) =>
                     productById.get(String(row.productId)) ?? DISPLAY_TOKENS.emptyPlaceholder,
-                  header: WORKSPACE_COPY.colProduct,
+                  header: t(WORKSPACE_COPY.colProduct),
                 },
                 {
                   id: 'location',
                   accessorFn: (row) =>
                     siteById.get(String(row.siteId)) ?? DISPLAY_TOKENS.emptyPlaceholder,
-                  header: WORKSPACE_COPY.colLocation,
+                  header: t(WORKSPACE_COPY.colLocation),
                 },
                 {
                   id: 'quantity',
                   accessorFn: (row) => `${row.receivedQuantity} / ${row.orderedQuantity}`,
-                  header: WORKSPACE_COPY.colQtyRatio,
+                  header: t(WORKSPACE_COPY.colQtyRatio),
                 },
                 {
                   accessorKey: 'totalAmount',
-                  header: WORKSPACE_COPY.colTotal,
+                  header: t(WORKSPACE_COPY.colTotal),
                   cell: ({ row }) => (
                     <span className="font-semibold tabular-nums">
-                      {formatCurrency(Number(row.original.totalAmount))}
+                      {formatCurrency(Number(row.original.totalAmount), undefined, locale)}
                     </span>
                   ),
                 },
                 {
                   accessorKey: 'status',
-                  header: WORKSPACE_COPY.colStatus,
+                  header: t(WORKSPACE_COPY.colStatus),
                   cell: ({ row }) => {
                     const status = String(row.original.status)
-                    return <StatusBadge variant={getStatusVariant(status)}>{status}</StatusBadge>
+                    return <StatusBadge variant={getStatusVariant(status)}>{t(status)}</StatusBadge>
                   },
                 },
                 {
                   id: 'actions',
-                  header: WORKSPACE_COPY.colActions,
+                  header: t(WORKSPACE_COPY.colActions),
                   enableSorting: false,
                   cell: ({ row }) => {
                     const order = row.original as unknown as PurchaseOrderRow
@@ -142,7 +144,7 @@ export function PurchaseOrdersView({ session }: { session: Session }) {
                             }
                           >
                             <Send className="size-3" />
-                            <span>{WORKSPACE_COPY.submitAction}</span>
+                            <span>{t(WORKSPACE_COPY.submitAction)}</span>
                           </Button>
                         )}
                         {order.status === RECORD_STATUS.submitted && isAdmin && (
@@ -158,7 +160,7 @@ export function PurchaseOrdersView({ session }: { session: Session }) {
                             }
                           >
                             <Check className="size-3" />
-                            <span>{WORKSPACE_COPY.approveAction}</span>
+                            <span>{t(WORKSPACE_COPY.approveAction)}</span>
                           </Button>
                         )}
                         {order.status === RECORD_STATUS.approved && (isAdmin || isBuyer) && (
@@ -175,7 +177,7 @@ export function PurchaseOrdersView({ session }: { session: Session }) {
                             }
                           >
                             <Send className="size-3" />
-                            <span>{WORKSPACE_COPY.sendAction}</span>
+                            <span>{t(WORKSPACE_COPY.sendAction)}</span>
                           </Button>
                         )}
                       </div>

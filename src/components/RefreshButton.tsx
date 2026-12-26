@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage'
 import { RefreshCw } from 'lucide-react'
 import { DASHBOARD_COPY } from '../constants/dashboard'
 import { cn } from '../helpers/styles'
@@ -14,9 +15,10 @@ export function RefreshButton({
   loading = false,
   hideLabelOnMobile = false,
 }: RefreshButtonProps) {
+  const { t } = useLanguage()
   return (
     <Button
-      aria-label={DASHBOARD_COPY.syncButton}
+      aria-label={t(DASHBOARD_COPY.syncButton)}
       variant="outline"
       size="sm"
       onClick={onClick}
@@ -24,7 +26,7 @@ export function RefreshButton({
     >
       <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" />
       <span className={hideLabelOnMobile ? 'hidden sm:inline' : undefined}>
-        {DASHBOARD_COPY.syncButton}
+        {t(DASHBOARD_COPY.syncButton)}
       </span>
     </Button>
   )

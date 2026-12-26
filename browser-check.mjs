@@ -12,44 +12,39 @@ import console from 'node:console'
 
 const root = resolve('../AI-Driven-OMS-BE')
 const suffix = randomUUID().replaceAll('-', '')
-const connection = (name) =>
-  String.raw`Server=(localdb)\MSSQLLocalDB;Database=OmsBrowser${name}${suffix};Integrated Security=True;TrustServerCertificate=True`
+const database = `OmsBrowser${suffix}`
+const connection = String.raw`Server=(localdb)\MSSQLLocalDB;Database=${database};Integrated Security=True;TrustServerCertificate=True`
 const api = 'http://127.0.0.1:5287'
 const env = {
   ...process.env,
   ASPNETCORE_ENVIRONMENT: 'Local',
   DOTNET_ENVIRONMENT: 'Local',
   ASPNETCORE_URLS: api,
-  ConnectionStrings__Inventory: connection('Inventory'),
-  ConnectionStrings__Accounts: connection('Accounts'),
+  ConnectionStrings__Inventory: connection,
 }
 const options = { cwd: root, env, windowsHide: true, stdio: 'pipe' }
 const password = randomUUID() + '!Aa2'
 const dll = 'bin/Release/net10.0/Inventory.Api.dll'
-const fixtureNames = ['Inventory', 'Accounts']
 let browser, server, backend
 try {
-  for (const name of fixtureNames) {
-    console.log('Migrating isolated', name)
-    execFileSync(
-      'dotnet',
-      [
-        'ef',
-        'database',
-        'update',
-        '--context',
-        name + 'Context',
-        '--project',
-        'Inventory.Api',
-        '--configuration',
-        'Release',
-        '--no-build',
-        '--connection',
-        connection(name),
-      ],
-      options,
-    )
-  }
+  execFileSync(
+    'dotnet',
+    [
+      'ef',
+      'database',
+      'update',
+      '--context',
+      'InventoryContext',
+      '--project',
+      'Inventory.Api',
+      '--configuration',
+      'Release',
+      '--no-build',
+      '--connection',
+      connection,
+    ],
+    options,
+  )
   options.cwd = resolve(root, 'Inventory.Api')
   execFileSync('dotnet', [dll, '--init-admin'], { ...options, input: password + '\n' })
   backend = spawn('dotnet', [dll], { ...options, stdio: 'ignore' })
@@ -104,13 +99,11 @@ try {
   await page.locator('main#main-content').waitFor()
   await page.waitForLoadState('networkidle')
   await inspect('desktop')
-  await page.getByRole('button', { name: 'Open AI Assistant', exact: true }).first().click()
-  await page.getByRole('button', { name: 'Give me a demand forecast summary' }).click()
-  await page
-    .getByText('Insufficient shipment history for a demand estimate.', { exact: true })
-    .waitFor()
-  await inspect('forecast')
-  await page.getByRole('button', { name: 'Close AI Assistant', exact: true }).first().click()
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('hi')
+  await page.getByRole('heading', { name: 'डैशबोर्ड', exact: true }).waitFor()
+  await inspect('Hindi dashboard')
+  await page.getByRole('combobox', { name: 'भाषा' }).selectOption('en')
+  await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Dark mode', exact: true }).first().click()
   await page.waitForSelector('html.dark')
   await delay(350)
@@ -120,7 +113,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await inspect('mobile')
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.getByRole('button', { name: 'Approvals & Reports' }).click()
+  await page.getByRole('button', { name: 'Reports' }).click()
   await page.getByRole('link', { name: 'Valuation report', exact: true }).click()
   for (const extension of ['csv', 'xlsx']) {
     const download = page.waitForEvent('download')
@@ -141,23 +134,20 @@ try {
     backend.kill()
     await done
   }
-  for (const name of fixtureNames) {
-    const database = `OmsBrowser${name}${suffix}`
-    assert.match(database, /^OmsBrowser(?:Inventory|Accounts)[a-f0-9]{32}$/)
-    execFileSync(
-      'sqlcmd',
-      [
-        '-S',
-        String.raw`(localdb)\MSSQLLocalDB`,
-        '-E',
-        '-C',
-        '-d',
-        'master',
-        '-b',
-        '-Q',
-        `DROP DATABASE IF EXISTS [${database}]`,
-      ],
-      options,
-    )
-  }
+  assert.match(database, /^OmsBrowser[a-f0-9]{32}$/)
+  execFileSync(
+    'sqlcmd',
+    [
+      '-S',
+      String.raw`(localdb)\MSSQLLocalDB`,
+      '-E',
+      '-C',
+      '-d',
+      'master',
+      '-b',
+      '-Q',
+      `DROP DATABASE IF EXISTS [${database}]`,
+    ],
+    options,
+  )
 }

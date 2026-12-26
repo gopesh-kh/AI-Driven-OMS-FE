@@ -1,3 +1,5 @@
+import type { BalanceParams } from './interfaces/BalanceParams'
+import type { OperationPage } from './interfaces/OperationPage'
 import type { DashboardSummary } from './interfaces/DashboardSummary'
 import type { CommandRequest } from './interfaces/CommandRequest'
 export type { CommandRequest } from './interfaces/CommandRequest'
@@ -22,13 +24,7 @@ export type { UserSummary } from './interfaces/UserSummary'
 export type { AiInsightItem } from './interfaces/AiInsightItem'
 import type { AiAskResponse } from './interfaces/AiAskResponse'
 export type { AiAskResponse } from './interfaces/AiAskResponse'
-import {
-  createApi,
-  fetchBaseQuery,
-  type BaseQueryFn,
-  type FetchArgs,
-  type FetchBaseQueryError,
-} from '@reduxjs/toolkit/query/react'
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import {
   ALL_API_TAGS,
   API_HEADERS,
@@ -70,9 +66,6 @@ export function extractPaginationMeta(headers?: Headers): PaginationMeta | null 
     totalPages < 0 ||
     pageSize > PAGINATION_DEFAULTS.pageSize ||
     totalPages !== Math.ceil(totalCount / pageSize) ||
-    !Number.isFinite(page) ||
-    !Number.isFinite(pageSize) ||
-    !Number.isFinite(totalPages) ||
     pageSize <= 0
   ) {
     return null
@@ -97,11 +90,7 @@ const rawBaseQuery = fetchBaseQuery({
 
 let lastConnectivityToastAt = 0
 
-const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
-  args,
-  api,
-  extraOptions,
-) => {
+const baseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
   const result = await rawBaseQuery(args, api, extraOptions)
   if (result.error) {
     const message = getConnectivityErrorMessage(result.error)
@@ -164,8 +153,13 @@ export const inventoryApi = createApi({
       query: (params) => `${API_PATHS.catalog}${buildPageQuery(params ?? undefined)}`,
       providesTags: [API_TAGS.catalog],
     }),
-    balances: build.query<InventoryBalanceRow[], PageParams | void>({
-      query: (params) => `${API_PATHS.inventory}${buildPageQuery(params ?? undefined)}`,
+    balances: build.query<InventoryBalanceRow[], BalanceParams | void>({
+      query: (params) => {
+        const query = new URLSearchParams(buildPageQuery(params ?? undefined))
+        if (params?.productId) query.set('productId', params.productId)
+        if (params?.siteId) query.set('siteId', params.siteId)
+        return `${API_PATHS.inventory}?${query}`
+      },
       providesTags: [API_TAGS.balances],
     }),
     suppliers: build.query<SupplierSummary[], PageParams | void>({
@@ -192,6 +186,14 @@ export const inventoryApi = createApi({
     }),
     valuationCsv: build.mutation<string, void>({
       query: () => ({ url: API_PATHS.exportValuation, responseHandler: 'text' }),
+    }),
+    operationPage: build.query<OperationPage, string>({
+      query: (path) => path,
+      transformResponse: (rows: Record<string, unknown>[], meta) => ({
+        rows,
+        pagination: extractPaginationMeta(meta?.response?.headers),
+      }),
+      providesTags: [API_TAGS.balances],
     }),
     execute: build.mutation<unknown, CommandRequest>({
       query: ({ path, method, body }) => ({ url: path, method, body }),

@@ -6,13 +6,31 @@ import { CommandPalette } from './CommandPalette'
 
 afterEach(cleanup)
 
-it('opens with Ctrl+K, filters pages, and closes on Escape', () => {
+it('opens with Ctrl+K or Alt+K, shows AI prompts, filters pages, and closes on Escape', () => {
   const onOpenChange = vi.fn()
   const onNavigateTitle = vi.fn()
   const onNavigateHome = vi.fn()
   const store = makeStore()
 
-  render(
+  const { rerender } = render(
+    <Provider store={store}>
+      <CommandPalette
+        open={false}
+        onOpenChange={onOpenChange}
+        onNavigateTitle={onNavigateTitle}
+        onNavigateHome={onNavigateHome}
+        availableTitles={['Catalog', 'Purchase orders', 'Approval queue']}
+      />
+    </Provider>,
+  )
+
+  fireEvent.keyDown(window, { key: 'k', altKey: true })
+  expect(onOpenChange).toHaveBeenLastCalledWith(true)
+
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+  expect(onOpenChange).toHaveBeenLastCalledWith(true)
+
+  rerender(
     <Provider store={store}>
       <CommandPalette
         open
@@ -24,13 +42,14 @@ it('opens with Ctrl+K, filters pages, and closes on Escape', () => {
     </Provider>,
   )
 
-  const input = screen.getByPlaceholderText(
-    'Jump to a page, product, warehouse, order — or ask AI…',
-  )
+  expect(screen.getByText('Try asking AI')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Show low stock at my warehouse' })).toBeTruthy()
+
+  const input = screen.getByPlaceholderText('Search pages, products, orders — or ask AI…')
   fireEvent.change(input, { target: { value: 'approval' } })
   expect(screen.getByText('Approval queue')).toBeTruthy()
   expect(screen.getByText('Ask AI: "approval"')).toBeTruthy()
 
   fireEvent.keyDown(window, { key: 'Escape' })
-  expect(onOpenChange).toHaveBeenCalledWith(false)
+  expect(onOpenChange).toHaveBeenLastCalledWith(false)
 })

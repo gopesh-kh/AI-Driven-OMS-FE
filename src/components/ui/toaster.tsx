@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
 import { TOAST_DEFAULTS, TOAST_VARIANTS, type ToastVariant } from '../../constants/toast'
 import { dismissToast, subscribeToasts, type ToastItem } from '../../services/toast'
+import { useLanguage } from '../../hooks/useLanguage'
 import { cn } from '../../helpers/styles'
 
 const ICON_BY_VARIANT: Record<ToastVariant, typeof Info> = {
@@ -26,6 +27,7 @@ const ICON_COLOR_BY_VARIANT: Record<ToastVariant, string> = {
 }
 
 export function Toaster() {
+  const { t } = useLanguage()
   const [items, setItems] = useState<ToastItem[]>([])
 
   useEffect(() => subscribeToasts(setItems), [])
@@ -36,7 +38,7 @@ export function Toaster() {
 
   return (
     <section
-      aria-label={TOAST_DEFAULTS.regionLabel}
+      aria-label={t(TOAST_DEFAULTS.regionLabel)}
       className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2"
     >
       {items.map((item) => {
@@ -54,10 +56,10 @@ export function Toaster() {
             )}
           >
             <Icon className={cn('mt-0.5 size-5 shrink-0', ICON_COLOR_BY_VARIANT[item.variant])} />
-            <p className="flex-1 text-sm leading-snug">{item.message}</p>
+            <p className="flex-1 text-sm leading-snug">{t(item.message)}</p>
             <button
               type="button"
-              aria-label={TOAST_DEFAULTS.dismissLabel}
+              aria-label={t(TOAST_DEFAULTS.dismissLabel)}
               onClick={() => dismissToast(item.id)}
               className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             >

@@ -16,6 +16,7 @@ import {
   Search,
   ShieldCheck,
   ShoppingCart,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react'
@@ -24,20 +25,20 @@ import { inventoryApi } from '../services/api'
 import { actions, type Operation } from '../services/operations'
 import { COPY, OPERATION_TITLES } from '../constants/copy'
 import { A11Y_COPY } from '../constants/accessibility'
+import { COMMAND_PALETTE_COPY } from '../constants/commandPalette'
 import { DASHBOARD_COPY } from '../constants/dashboard'
 import { ROLES, type AccessRole } from '../constants/roles'
 import { buildTaskPath, ROUTES } from '../constants/routes'
 import { RELATED_TASKS } from '../constants/relatedTasks'
 import { AuditHistory } from './AuditHistory'
+import { CommandPalette } from './CommandPalette'
 
 import { NAV_GROUP_LABELS } from '../constants/workspace'
 
 import { cn } from '../helpers/styles'
 import { DashboardOverview } from './DashboardOverview'
-import { CommandPalette } from './CommandPalette'
 import { BrandLogo } from './BrandLogo'
 import { ThemeSwitch } from './ThemeSwitch'
-import { COMMAND_PALETTE_COPY } from '../constants/commandPalette'
 
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -376,15 +377,15 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           </div>
           <div className="flex items-center gap-2">
             <Button
+              type="button"
               variant="outline"
               size="sm"
               onClick={() => setPaletteOpen(true)}
-              aria-label={COMMAND_PALETTE_COPY.triggerLabel}
-              className="gap-2 text-muted-foreground"
+              className="gap-2 text-muted-foreground hover:text-foreground"
             >
-              <Search className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{COMMAND_PALETTE_COPY.triggerLabel}</span>
-              <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] sm:inline">
+              <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+              <span className="hidden sm:inline">{t(COMMAND_PALETTE_COPY.triggerLabel)}</span>
+              <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline">
                 {COMMAND_PALETTE_COPY.shortcutHint}
               </kbd>
             </Button>
@@ -426,15 +427,17 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           </div>
         </main>
       </div>
+
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
-        availableTitles={available.map((action) => action.title)}
+        onNavigateTitle={navigateToTitle}
         onNavigateHome={() => {
           setExpandedGroup(null)
+          setMobileMenuOpen(false)
           navigate(ROUTES.home)
         }}
-        onNavigateTitle={navigateToTitle}
+        availableTitles={available.map((item) => item.title)}
       />
     </div>
   )

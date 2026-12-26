@@ -99,31 +99,49 @@ export function exportRowsAsPdf(
   headers: readonly string[],
   rows: readonly string[][],
   title: string,
-) {
-  const frame = document.createElement('iframe')
-  frame.style.position = 'fixed'
-  frame.style.right = '0'
-  frame.style.bottom = '0'
-  frame.style.width = '0'
-  frame.style.height = '0'
-  frame.style.border = '0'
-  document.body.appendChild(frame)
-
-  const doc = frame.contentDocument
-  if (!doc) {
-    frame.remove()
-    return
+): boolean {
+  const popup = window.open('', '_blank', 'width=960,height=720')
+  if (!popup) {
+    return false
   }
+
+  const doc = popup.document
+  doc.title = title
+  doc.body.style.fontFamily = 'Inter, Noto Sans Devanagari, Segoe UI, Arial, sans-serif'
+  doc.body.style.margin = '24px'
+  doc.body.style.color = '#0f172a'
+
+  const headerBar = doc.createElement('div')
+  headerBar.style.display = 'flex'
+  headerBar.style.alignItems = 'center'
+  headerBar.style.justifyContent = 'space-between'
+  headerBar.style.marginBottom = '16px'
 
   const heading = doc.createElement('h1')
   heading.textContent = title
-  heading.style.fontFamily = 'Segoe UI, Arial, sans-serif'
-  heading.style.fontSize = '18px'
+  heading.style.fontSize = '20px'
+  heading.style.margin = '0'
+
+  const printBtn = doc.createElement('button')
+  printBtn.type = 'button'
+  printBtn.textContent = 'Save as PDF / Print'
+  printBtn.style.padding = '8px 14px'
+  printBtn.style.borderRadius = '8px'
+  printBtn.style.border = '1px solid #cbd5e1'
+  printBtn.style.background = '#f8fafc'
+  printBtn.style.cursor = 'pointer'
+  printBtn.onclick = () => popup.print()
+
+  const style = doc.createElement('style')
+  style.textContent = '@media print { button { display: none !important; } }'
+  doc.head.appendChild(style)
+
+  headerBar.appendChild(heading)
+  headerBar.appendChild(printBtn)
 
   const table = doc.createElement('table')
   table.style.width = '100%'
   table.style.borderCollapse = 'collapse'
-  table.style.fontFamily = 'Segoe UI, Arial, sans-serif'
   table.style.fontSize = '12px'
 
   const thead = doc.createElement('thead')
@@ -132,7 +150,7 @@ export function exportRowsAsPdf(
     const th = doc.createElement('th')
     th.textContent = header
     th.style.border = '1px solid #cbd5e1'
-    th.style.padding = '6px 8px'
+    th.style.padding = '8px 10px'
     th.style.textAlign = 'left'
     th.style.background = '#f1f5f9'
     headRow.appendChild(th)
@@ -147,16 +165,16 @@ export function exportRowsAsPdf(
       const td = doc.createElement('td')
       td.textContent = value
       td.style.border = '1px solid #cbd5e1'
-      td.style.padding = '6px 8px'
+      td.style.padding = '7px 10px'
       tr.appendChild(td)
     }
     tbody.appendChild(tr)
   }
   table.appendChild(tbody)
 
-  doc.body.appendChild(heading)
+  doc.body.appendChild(headerBar)
   doc.body.appendChild(table)
-  frame.contentWindow?.focus()
-  frame.contentWindow?.print()
-  setTimeout(() => frame.remove(), 500)
+  popup.focus()
+  setTimeout(() => popup.print(), 150)
+  return true
 }

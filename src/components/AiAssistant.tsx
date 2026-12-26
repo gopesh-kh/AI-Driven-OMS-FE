@@ -5,24 +5,16 @@ import { downloadReport } from '../helpers/reporting'
 import { API_HEADERS } from '../constants/api'
 import { useState } from 'react'
 import { useForm } from '@tanstack/react-form'
-import {
-  Send,
-  Sparkles,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  LayoutGrid,
-  Table2,
-} from 'lucide-react'
+import { Send, Sparkles, LayoutGrid, Table2 } from 'lucide-react'
 import { useAiPrompt } from '../hooks/useAiPrompt'
 import { useViewMode } from '../hooks/useViewMode'
 import { toast } from '../services/toast'
 import { AI_COPY, AI_EXPORT_HEADERS, AI_SUGGESTED_QUESTIONS } from '../constants/ai'
 import { TABLE_COPY } from '../constants/table'
-import { exportRowsAsCsv, exportRowsAsExcel, exportRowsAsPdf } from '../helpers/tableExport'
 import { cn } from '../helpers/styles'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
+import { ExportMenu } from './ui/export-menu'
 import { Input } from './ui/input'
 import { StatusBadge } from './ui/status-badge'
 
@@ -213,51 +205,13 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
                       <span>{TABLE_COPY.viewTable}</span>
                     </button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      exportRowsAsCsv(
-                        AI_EXPORT_HEADERS,
-                        response.insights.map((item) => [item.label, item.value, item.detail]),
-                        response.intent,
-                      )
-                    }
-                  >
-                    <Download className="size-3.5" aria-hidden="true" />
-                    <span>{TABLE_COPY.exportCsv}</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      exportRowsAsExcel(
-                        AI_EXPORT_HEADERS,
-                        response.insights.map((item) => [item.label, item.value, item.detail]),
-                        response.intent,
-                      )
-                    }
-                  >
-                    <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-                    <span>{TABLE_COPY.exportExcel}</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      exportRowsAsPdf(
-                        AI_EXPORT_HEADERS,
-                        response.insights.map((item) => [item.label, item.value, item.detail]),
-                        `${AI_COPY.title} - ${response.intent}`,
-                      )
-                    }
-                  >
-                    <FileText className="size-3.5" aria-hidden="true" />
-                    <span>{TABLE_COPY.exportPdf}</span>
-                  </Button>
+                  <ExportMenu
+                    exportTitle={`${AI_COPY.title} - ${response.intent}`}
+                    getData={() => ({
+                      headers: AI_EXPORT_HEADERS,
+                      rows: response.insights.map((item) => [item.label, item.value, item.detail]),
+                    })}
+                  />
                 </>
               )}
             </div>

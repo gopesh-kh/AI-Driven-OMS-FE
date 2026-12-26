@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage'
 import { REPORTING } from '../constants/reporting'
 import { inventoryApi } from '../services/api'
 export function ReportScope({
@@ -13,17 +14,18 @@ export function ReportScope({
   onDays: (value: number) => void
   forecast?: boolean
 }) {
+  const { t } = useLanguage()
   const { data = [] } = inventoryApi.useSitesQuery()
   return (
     <div className="flex flex-wrap gap-3">
       <label className="grid gap-1 text-sm">
-        {REPORTING.warehouse}
+        {t(REPORTING.warehouse)}
         <select
           className="rounded-md border bg-background p-2"
           value={warehouse}
           onChange={(event) => onWarehouse(event.target.value)}
         >
-          <option value="">{REPORTING.all}</option>
+          <option value="">{t(REPORTING.all)}</option>
           {data
             .filter((site) => site.warehouseId === site.id)
             .map((site) => (
@@ -34,7 +36,7 @@ export function ReportScope({
         </select>
       </label>
       <label className="grid gap-1 text-sm">
-        {forecast ? REPORTING.horizon : REPORTING.days}
+        {t(forecast ? REPORTING.horizon : REPORTING.days)}
         <select
           className="rounded-md border bg-background p-2"
           value={days}

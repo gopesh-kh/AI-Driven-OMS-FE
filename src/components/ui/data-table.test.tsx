@@ -30,6 +30,26 @@ it('filters and paginates rows using TanStack Table', () => {
   expect(screen.getByText('Product 12')).toBeTruthy()
 })
 
+it('shows the simple table by default and only exposes extra tools when requested', () => {
+  const data: SampleRow[] = [{ name: 'Tape', quantity: 2 }]
+  const { rerender } = render(<DataTable data={data} columns={columns} />)
+  expect(screen.queryByRole('button', { name: 'Cards' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
+
+  rerender(<DataTable data={data} columns={columns} showTools />)
+  expect(screen.getByRole('button', { name: 'Cards' })).toBeTruthy()
+
+  const exportButton = screen.getByRole('button', { name: 'Export' })
+  expect(exportButton).toBeTruthy()
+  fireEvent.click(exportButton)
+  expect(screen.getByRole('menuitem', { name: 'Download CSV' })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: 'Download Excel' })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: 'Print / Save PDF' })).toBeTruthy()
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
 it('searches resolved accessorFn display names case-insensitively', () => {
   const siteNames = new Map([
     ['site-1', 'WH North'],

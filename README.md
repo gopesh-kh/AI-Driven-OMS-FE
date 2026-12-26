@@ -112,4 +112,4 @@ Open the valuation report for CSV, XLSX or Print / Save PDF. Choose Save as PDF 
 
 Use the warehouse selector before asking the assistant. Forecasts use shipped units and show the last 28-day absolute error when enough history exists. Pins last for the current workspace session. For PDF use Print / Save PDF.
 
-Run `node --run check` for formatting, lint, tests and build. With Chrome installed run `node print-check.mjs` for multi-page report verification. Run `node --run test:browser` with the sibling backend built in Release, its EF tools restored and SQL Server LocalDB running. The browser check creates isolated business and identity databases.
+Run `node --run check` for formatting, lint, tests and build. With Chrome installed run `node print-check.mjs` for multi-page report verification. Run `node --run test:browser` with the sibling backend built in Release, its EF tools restored and SQL Server LocalDB running. The browser check creates one isolated database for inventory and accounts.

@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage'
 import { Check, X } from 'lucide-react'
 
 import { inventoryApi, type ApprovalRow } from '../services/api'
@@ -23,6 +24,7 @@ import { EmptyState } from './ui/empty-state'
 import { getStatusVariant, StatusBadge } from './ui/status-badge'
 
 export function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
+  const { t } = useLanguage()
   const { data: approvals = [], isLoading, refetch } = inventoryApi.useApprovalsQuery()
   const [execute, { isLoading: isActing }] = inventoryApi.useExecuteMutation()
 
@@ -52,14 +54,14 @@ export function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
         <div className="space-y-1">
-          <CardTitle>{OPERATION_TITLES.approvalQueue}</CardTitle>
-          <CardDescription>{PAGE_DESCRIPTIONS[OPERATION_TITLES.approvalQueue]}</CardDescription>
+          <CardTitle>{t(OPERATION_TITLES.approvalQueue)}</CardTitle>
+          <CardDescription>{t(PAGE_DESCRIPTIONS[OPERATION_TITLES.approvalQueue]!)}</CardDescription>
         </div>
         <RefreshButton onClick={() => void refetch()} loading={isLoading} />
       </CardHeader>
       <CardContent className="pt-5">
         {approvals.length === 0 ? (
-          <EmptyState message={COPY.empty} />
+          <EmptyState message={t(COPY.empty)} />
         ) : (
           <div className="grid gap-3">
             {approvals.map((item) => (
@@ -74,7 +76,9 @@ export function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
                       {DISPLAY_TOKENS.versionPrefix}
                       {item.ruleVersion}
                     </StatusBadge>
-                    <StatusBadge variant={getStatusVariant(item.status)}>{item.status}</StatusBadge>
+                    <StatusBadge variant={getStatusVariant(item.status)}>
+                      {t(item.status)}
+                    </StatusBadge>
                   </div>
                   <p className="text-muted-foreground text-sm">{item.reason}</p>
                 </div>
@@ -82,7 +86,7 @@ export function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
                   <div className="flex shrink-0 items-center gap-2">
                     <Button size="sm" disabled={isActing} onClick={() => void decide(item, true)}>
                       <Check className="size-3.5" />
-                      <span>{WORKSPACE_COPY.approveAction}</span>
+                      <span>{t(WORKSPACE_COPY.approveAction)}</span>
                     </Button>
                     <Button
                       size="sm"
@@ -91,7 +95,7 @@ export function ApprovalQueueView({ isAdmin }: { isAdmin: boolean }) {
                       onClick={() => void decide(item, false)}
                     >
                       <X className="size-3.5" />
-                      <span>{WORKSPACE_COPY.rejectAction}</span>
+                      <span>{t(WORKSPACE_COPY.rejectAction)}</span>
                     </Button>
                   </div>
                 )}

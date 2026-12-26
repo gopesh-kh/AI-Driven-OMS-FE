@@ -3,7 +3,9 @@ import { it, expect, vi } from 'vitest'
 import { StockPreview } from './StockPreview'
 vi.mock('../services/api', () => ({
   inventoryApi: {
-    useBalancesQuery: () => ({ data: [{ productId: 'p', siteId: 's', onHand: 10, available: 7 }] }),
+    useBalancesQuery: () => ({
+      currentData: [{ productId: 'p', siteId: 's', onHand: 10, available: 7 }],
+    }),
   },
 }))
 it('computes the variance from physical stock including reserved units', () => {

@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage'
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { Button } from './ui/button'
@@ -6,6 +7,7 @@ import { COPY } from '../constants/copy'
 import { THEME_CONFIG } from '../constants/theme'
 
 export function ThemeSwitch() {
+  const { t } = useLanguage()
   const [dark, setDark] = useState(readDarkMode)
 
   useEffect(() => {
@@ -20,7 +22,7 @@ export function ThemeSwitch() {
       ) : (
         <Moon className="size-3.5" aria-hidden="true" />
       )}
-      <span>{dark ? COPY.light : COPY.dark}</span>
+      <span>{t(dark ? COPY.light : COPY.dark)}</span>
     </Button>
   )
 }

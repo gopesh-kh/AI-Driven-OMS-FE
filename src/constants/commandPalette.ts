@@ -16,4 +16,5 @@ export const COMMAND_PALETTE_COPY = {
   aiGroup: 'AI Assistant',
   closeLabel: 'Close quick jump',
   footerHint: '↑↓ navigate · Enter select · Esc close',
+  leadTimeSubtitle: (days: number) => `${days} day lead time`,
 } as const

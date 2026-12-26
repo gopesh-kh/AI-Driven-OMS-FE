@@ -19,7 +19,12 @@ export const AI_COPY = {
   requestError: 'Unable to reach the AI assistant right now.',
   openBubbleLabel: 'Open AI Assistant',
   closeBubbleLabel: 'Close AI Assistant',
+  colMetric: 'Metric',
+  colValue: 'Value',
+  colDetail: 'Detail',
 } as const
+
+export const AI_EXPORT_HEADERS = [AI_COPY.colMetric, AI_COPY.colValue, AI_COPY.colDetail] as const
 
 export const AI_SUGGESTED_QUESTIONS = [
   'Show low stock at my warehouse',

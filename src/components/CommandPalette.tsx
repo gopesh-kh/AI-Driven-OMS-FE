@@ -16,6 +16,7 @@ import { useAiPrompt } from '../hooks/useAiPrompt'
 import { useInventoryLookups } from '../hooks/useInventoryLookups'
 import { COMMAND_PALETTE_COPY } from '../constants/commandPalette'
 import { OPERATION_TITLES } from '../constants/copy'
+import { DASHBOARD_COPY } from '../constants/dashboard'
 import { formatOrderCode, RECORD_STATUS } from '../constants/status'
 import { formatCurrency } from '../helpers/formatters'
 import { cn } from '../helpers/styles'
@@ -107,7 +108,7 @@ export function CommandPalette({
       {
         id: 'page-home',
         group: COMMAND_PALETTE_COPY.groupPages,
-        label: 'Dashboard',
+        label: DASHBOARD_COPY.dashboardNav,
         icon: Boxes,
         onSelect: () => onNavigateHome(),
       },
@@ -146,7 +147,7 @@ export function CommandPalette({
         id: `supplier-${supplier.id}`,
         group: COMMAND_PALETTE_COPY.groupSuppliers,
         label: supplier.name,
-        subtitle: `${supplier.leadTimeDays} day lead time`,
+        subtitle: COMMAND_PALETTE_COPY.leadTimeSubtitle(supplier.leadTimeDays),
         icon: Truck,
         onSelect: () => onNavigateTitle(OPERATION_TITLES.supplierDirectory),
       })),

@@ -17,7 +17,7 @@ import {
 import { useAiPrompt } from '../hooks/useAiPrompt'
 import { useViewMode } from '../hooks/useViewMode'
 import { toast } from '../services/toast'
-import { AI_COPY, AI_SUGGESTED_QUESTIONS } from '../constants/ai'
+import { AI_COPY, AI_EXPORT_HEADERS, AI_SUGGESTED_QUESTIONS } from '../constants/ai'
 import { TABLE_COPY } from '../constants/table'
 import { exportRowsAsCsv, exportRowsAsExcel, exportRowsAsPdf } from '../helpers/tableExport'
 import { cn } from '../helpers/styles'
@@ -219,7 +219,7 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
                     size="sm"
                     onClick={() =>
                       exportRowsAsCsv(
-                        ['Metric', 'Value', 'Detail'],
+                        AI_EXPORT_HEADERS,
                         response.insights.map((item) => [item.label, item.value, item.detail]),
                         response.intent,
                       )
@@ -234,7 +234,7 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
                     size="sm"
                     onClick={() =>
                       exportRowsAsExcel(
-                        ['Metric', 'Value', 'Detail'],
+                        AI_EXPORT_HEADERS,
                         response.insights.map((item) => [item.label, item.value, item.detail]),
                         response.intent,
                       )
@@ -249,7 +249,7 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
                     size="sm"
                     onClick={() =>
                       exportRowsAsPdf(
-                        ['Metric', 'Value', 'Detail'],
+                        AI_EXPORT_HEADERS,
                         response.insights.map((item) => [item.label, item.value, item.detail]),
                         `${AI_COPY.title} - ${response.intent}`,
                       )
@@ -267,9 +267,9 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
                 <table className="w-full text-left text-xs">
                   <thead className="border-b bg-muted/60 text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 font-medium">Metric</th>
-                      <th className="px-3 py-2 font-medium">Value</th>
-                      <th className="px-3 py-2 font-medium">Detail</th>
+                      <th className="px-3 py-2 font-medium">{AI_COPY.colMetric}</th>
+                      <th className="px-3 py-2 font-medium">{AI_COPY.colValue}</th>
+                      <th className="px-3 py-2 font-medium">{AI_COPY.colDetail}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">

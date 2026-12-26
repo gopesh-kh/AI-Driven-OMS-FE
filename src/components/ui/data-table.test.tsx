@@ -30,13 +30,13 @@ it('filters and paginates rows using TanStack Table', () => {
   expect(screen.getByText('Product 12')).toBeTruthy()
 })
 
-it('shows the simple table by default and only exposes extra tools when requested', () => {
+it('shows the Export dropdown and view toggle by default and hides them when showTools is false', () => {
   const data: SampleRow[] = [{ name: 'Tape', quantity: 2 }]
-  const { rerender } = render(<DataTable data={data} columns={columns} />)
+  const { rerender } = render(<DataTable data={data} columns={columns} showTools={false} />)
   expect(screen.queryByRole('button', { name: 'Cards' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
 
-  rerender(<DataTable data={data} columns={columns} showTools />)
+  rerender(<DataTable data={data} columns={columns} />)
   expect(screen.getByRole('button', { name: 'Cards' })).toBeTruthy()
 
   const exportButton = screen.getByRole('button', { name: 'Export' })
@@ -44,7 +44,7 @@ it('shows the simple table by default and only exposes extra tools when requeste
   fireEvent.click(exportButton)
   expect(screen.getByRole('menuitem', { name: 'Download CSV' })).toBeTruthy()
   expect(screen.getByRole('menuitem', { name: 'Download Excel' })).toBeTruthy()
-  expect(screen.getByRole('menuitem', { name: 'Print / Save PDF' })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: 'Download PDF' })).toBeTruthy()
 
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(screen.queryByRole('menu')).toBeNull()

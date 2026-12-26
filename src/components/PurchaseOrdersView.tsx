@@ -70,6 +70,8 @@ export function PurchaseOrdersView({ session }: { session: Session }) {
           <DataTable
             data={orders as unknown as Record<string, unknown>[]}
             searchPlaceholder={t(WORKSPACE_COPY.searchPurchaseOrders)}
+            exportTitle={t(OPERATION_TITLES.purchaseOrders)}
+            showTools
             emptyMessage={t(COPY.empty)}
             columns={
               [

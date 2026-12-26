@@ -1,5 +1,9 @@
 # Audit remediation · 24 December 2026
 
+## Hindi, server paging and engineering review
+
+Hindi UI copy now covers workspace actions, statuses, paging, form help, notices, and known validation or API errors through i18next. Stock balances, movement history, and audit history now use SQL-backed pages and response metadata. Stock preview queries the selected location and product. See CORE-INVENTORY.md and inventory-guide/06-engineering-review.md for the review and boundaries. Build and type checks only. No test suites, browser checks or pushes this increment.
+
 ## Core inventory scope
 
 Current scope: prioritize standard stock, availability, purchasing, history and reports. See the workspace CORE-INVENTORY.md for the keep/defer decision, module walkthroughs and checks. Advanced options are outside the everyday menu. English and Hindi are available in the UI.

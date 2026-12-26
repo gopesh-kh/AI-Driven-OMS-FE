@@ -79,7 +79,7 @@ export function DataTable<TData extends Record<string, unknown>>({
   emptyMessage = TABLE_COPY.defaultEmptyMessage,
   defaultPageSize = TABLE_PAGE_SIZES[0],
   exportTitle = TABLE_COPY.defaultExportName,
-  showTools = false,
+  showTools = true,
   serverPaged = false,
 }: DataTableProps<TData>) {
   const { language, t } = useLanguage()
@@ -126,80 +126,78 @@ export function DataTable<TData extends Record<string, unknown>>({
 
   return (
     <div className="grid gap-3">
-      {!serverPaged && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="relative w-full max-w-xs">
-            <Search
-              className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              value={globalFilter}
-              aria-label={t(searchPlaceholder)}
-              placeholder={t(searchPlaceholder)}
-              onChange={(event) => setGlobalFilter(event.target.value)}
-              className="h-9 bg-card pr-8 pl-8 text-xs"
-            />
-            {globalFilter && (
-              <button
-                type="button"
-                aria-label={t(TABLE_COPY.clearSearch)}
-                onClick={() => setGlobalFilter('')}
-                className="-translate-y-1/2 absolute top-1/2 right-2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <X className="size-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground text-xs">
-              {(inHindi ? TABLE_COPY.hindiRecordCount : TABLE_COPY.recordCount)(filteredCount)}
-            </span>
-
-            {showTools && (
-              <>
-                <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'table'}
-                    onClick={() => setViewMode('table')}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-xs transition-colors',
-                      viewMode === 'table'
-                        ? 'bg-card text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    <Table2 className="size-3.5" aria-hidden="true" />
-                    <span>{t(TABLE_COPY.viewTable)}</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'cards'}
-                    onClick={() => setViewMode('cards')}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-xs transition-colors',
-                      viewMode === 'cards'
-                        ? 'bg-card text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    <LayoutGrid className="size-3.5" aria-hidden="true" />
-                    <span>{t(TABLE_COPY.viewCards)}</span>
-                  </button>
-                </div>
-
-                <ExportMenu
-                  disabled={filteredCount === 0}
-                  getData={getExportPayload}
-                  exportTitle={exportTitle}
-                />
-              </>
-            )}
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="relative w-full max-w-xs">
+          <Search
+            className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-4 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            value={globalFilter}
+            aria-label={t(searchPlaceholder)}
+            placeholder={t(searchPlaceholder)}
+            onChange={(event) => setGlobalFilter(event.target.value)}
+            className="h-9 bg-card pr-8 pl-8 text-xs"
+          />
+          {globalFilter && (
+            <button
+              type="button"
+              aria-label={t(TABLE_COPY.clearSearch)}
+              onClick={() => setGlobalFilter('')}
+              className="-translate-y-1/2 absolute top-1/2 right-2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
-      )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground text-xs">
+            {(inHindi ? TABLE_COPY.hindiRecordCount : TABLE_COPY.recordCount)(filteredCount)}
+          </span>
+
+          {showTools && (
+            <>
+              <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'table'}
+                  onClick={() => setViewMode('table')}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-xs transition-colors',
+                    viewMode === 'table'
+                      ? 'bg-card text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <Table2 className="size-3.5" aria-hidden="true" />
+                  <span>{t(TABLE_COPY.viewTable)}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'cards'}
+                  onClick={() => setViewMode('cards')}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-xs transition-colors',
+                    viewMode === 'cards'
+                      ? 'bg-card text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <LayoutGrid className="size-3.5" aria-hidden="true" />
+                  <span>{t(TABLE_COPY.viewCards)}</span>
+                </button>
+              </div>
+
+              <ExportMenu
+                disabled={filteredCount === 0}
+                getData={getExportPayload}
+                exportTitle={exportTitle}
+              />
+            </>
+          )}
+        </div>
+      </div>
 
       {showTools && viewMode === 'cards' ? (
         table.getRowModel().rows.length === 0 ? (

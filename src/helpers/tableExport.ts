@@ -1,3 +1,6 @@
+import { jsPDF } from 'jspdf'
+import autoTable from 'jspdf-autotable'
+
 const FORMULA_PREFIX = /^[=+\-@\t\r]/
 
 export function sanitizeCell(value: unknown): string {
@@ -100,81 +103,23 @@ export function exportRowsAsPdf(
   rows: readonly string[][],
   title: string,
 ): boolean {
-  const popup = window.open('', '_blank', 'width=960,height=720')
-  if (!popup) {
+  try {
+    const safeName = title.toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'export'
+    const orientation = headers.length > 5 ? 'landscape' : 'portrait'
+    const doc = new jsPDF({ orientation, unit: 'pt', format: 'a4' })
+    doc.setFontSize(14)
+    doc.text(title, 36, 36)
+    autoTable(doc, {
+      startY: 50,
+      head: [headers.map((header) => String(header))],
+      body: rows.map((row) => row.map((cell) => sanitizeCell(cell))),
+      styles: { fontSize: 9, cellPadding: 5 },
+      headStyles: { fillColor: [67, 56, 202], textColor: 255 },
+      margin: { left: 36, right: 36 },
+    })
+    doc.save(`${safeName}.pdf`)
+    return true
+  } catch {
     return false
   }
-
-  const doc = popup.document
-  doc.title = title
-  doc.body.style.fontFamily = 'Inter, Noto Sans Devanagari, Segoe UI, Arial, sans-serif'
-  doc.body.style.margin = '24px'
-  doc.body.style.color = '#0f172a'
-
-  const headerBar = doc.createElement('div')
-  headerBar.style.display = 'flex'
-  headerBar.style.alignItems = 'center'
-  headerBar.style.justifyContent = 'space-between'
-  headerBar.style.marginBottom = '16px'
-
-  const heading = doc.createElement('h1')
-  heading.textContent = title
-  heading.style.fontSize = '20px'
-  heading.style.margin = '0'
-
-  const printBtn = doc.createElement('button')
-  printBtn.type = 'button'
-  printBtn.textContent = 'Save as PDF / Print'
-  printBtn.style.padding = '8px 14px'
-  printBtn.style.borderRadius = '8px'
-  printBtn.style.border = '1px solid #cbd5e1'
-  printBtn.style.background = '#f8fafc'
-  printBtn.style.cursor = 'pointer'
-  printBtn.onclick = () => popup.print()
-
-  const style = doc.createElement('style')
-  style.textContent = '@media print { button { display: none !important; } }'
-  doc.head.appendChild(style)
-
-  headerBar.appendChild(heading)
-  headerBar.appendChild(printBtn)
-
-  const table = doc.createElement('table')
-  table.style.width = '100%'
-  table.style.borderCollapse = 'collapse'
-  table.style.fontSize = '12px'
-
-  const thead = doc.createElement('thead')
-  const headRow = doc.createElement('tr')
-  for (const header of headers) {
-    const th = doc.createElement('th')
-    th.textContent = header
-    th.style.border = '1px solid #cbd5e1'
-    th.style.padding = '8px 10px'
-    th.style.textAlign = 'left'
-    th.style.background = '#f1f5f9'
-    headRow.appendChild(th)
-  }
-  thead.appendChild(headRow)
-  table.appendChild(thead)
-
-  const tbody = doc.createElement('tbody')
-  for (const row of rows) {
-    const tr = doc.createElement('tr')
-    for (const value of row) {
-      const td = doc.createElement('td')
-      td.textContent = value
-      td.style.border = '1px solid #cbd5e1'
-      td.style.padding = '7px 10px'
-      tr.appendChild(td)
-    }
-    tbody.appendChild(tr)
-  }
-  table.appendChild(tbody)
-
-  doc.body.appendChild(headerBar)
-  doc.body.appendChild(table)
-  popup.focus()
-  setTimeout(() => popup.print(), 150)
-  return true
 }

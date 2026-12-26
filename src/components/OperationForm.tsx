@@ -41,8 +41,6 @@ import { FieldError } from './ui/field-error'
 import { RequiredMark } from './ui/required-mark'
 import { getStatusVariant, StatusBadge } from './ui/status-badge'
 
-import { ReportExports } from './ReportExports'
-import { ValuationDownload } from './ValuationDownload'
 export function OperationForm({ operation, session }: { operation: Operation; session: Session }) {
   const { t, locale } = useLanguage()
   const {
@@ -307,11 +305,6 @@ export function OperationForm({ operation, session }: { operation: Operation; se
             {t(PAGE_DESCRIPTIONS[operation.title] ?? A11Y_COPY.noDescription)}
           </CardDescription>
         </div>
-        {(operation.title === OPERATION_TITLES.activityReport ||
-          operation.title === OPERATION_TITLES.supplierReport) &&
-          Array.isArray(data) &&
-          data.length > 0 && <ReportExports path={operation.path} title={t(operation.title)} />}
-        {operation.title === OPERATION_TITLES.valuationReport && <ValuationDownload data={data} />}
         {isAutoFetchQuery && (
           <RefreshButton
             loading={isLoading}
@@ -421,6 +414,8 @@ export function OperationForm({ operation, session }: { operation: Operation; se
               <DataTable
                 data={data as Record<string, unknown>[]}
                 searchPlaceholder={TABLE_COPY.defaultSearchPlaceholder}
+                exportTitle={t(operation.title)}
+                showTools
                 serverPaged={paging.enabled}
                 defaultPageSize={paging.enabled ? PAGINATION_DEFAULTS.pageSize : undefined}
                 emptyMessage={t(COPY.empty)}

@@ -15,6 +15,9 @@
   --palette-danger-hue: 18;
   --palette-info-hue: 235;
   --palette-radius: 0.75rem;
+  --palette-font-sans:
+    'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'Nirmala UI', 'Kohinoor Devanagari', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   --palette-light-bg: oklch(0.985 0.004 var(--palette-neutral-hue));
   --palette-light-sidebar: oklch(0.972 0.006 var(--palette-neutral-hue));
@@ -153,6 +156,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--palette-font-sans);
 }
 
 @layer base {
@@ -161,7 +165,7 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 

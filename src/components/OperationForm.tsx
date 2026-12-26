@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { type Session } from '../services/session'
@@ -24,7 +25,7 @@ import {
   SITE_LOOKUP_COLUMNS,
 } from '../constants/workspace'
 import { formatCurrency, formatDateTime } from '../helpers/formatters'
-import { validateOperationFields, type FieldErrors } from '../helpers/validation'
+import { isFieldRequired, validateOperationFields, type FieldErrors } from '../helpers/validation'
 
 import { RefreshButton } from './RefreshButton'
 
@@ -34,6 +35,7 @@ import { Input } from './ui/input'
 import { DataTable, type DataTableColumnDef } from './ui/data-table'
 import { EmptyState } from './ui/empty-state'
 import { FieldError } from './ui/field-error'
+import { RequiredMark } from './ui/required-mark'
 import { getStatusVariant, StatusBadge } from './ui/status-badge'
 
 function parseFieldValue(rawValue: FormDataEntryValue | null, type: string) {
@@ -107,6 +109,7 @@ function getFriendlyFieldLabel(operationTitle: string, key: string): string {
 import { ReportExports } from './ReportExports'
 import { ValuationDownload } from './ValuationDownload'
 export function OperationForm({ operation, session }: { operation: Operation; session: Session }) {
+  const { t, locale } = useLanguage()
   const { data: sites = [] } = inventoryApi.useSitesQuery()
   const { data: catalog = [] } = inventoryApi.useCatalogQuery()
   const { data: suppliers = [] } = inventoryApi.useSuppliersQuery()
@@ -306,7 +309,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
 
     if (typeof value === 'string') {
       if (column === 'status') {
-        return <StatusBadge variant={getStatusVariant(value)}>{value}</StatusBadge>
+        return <StatusBadge variant={getStatusVariant(value)}>{t(value)}</StatusBadge>
       }
 
       if (SITE_LOOKUP_COLUMNS.has(column)) {
@@ -343,12 +346,14 @@ export function OperationForm({ operation, session }: { operation: Operation; se
       }
 
       if (column.endsWith('At') && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
-        return <span className="text-muted-foreground">{formatDateTime(value)}</span>
+        return <span className="text-muted-foreground">{formatDateTime(value, locale)}</span>
       }
     }
 
     if (typeof value === 'number' && CURRENCY_COLUMNS.has(column)) {
-      return <span className="font-medium tabular-nums">{formatCurrency(value)}</span>
+      return (
+        <span className="font-medium tabular-nums">{formatCurrency(value, undefined, locale)}</span>
+      )
     }
 
     if (typeof value === 'object') {
@@ -362,15 +367,15 @@ export function OperationForm({ operation, session }: { operation: Operation; se
     <Card className="min-w-0">
       <CardHeader className="flex flex-wrap items-start justify-between gap-4 border-b">
         <div className="space-y-1">
-          <CardTitle>{operation.title}</CardTitle>
+          <CardTitle>{t(operation.title)}</CardTitle>
           <CardDescription>
-            {PAGE_DESCRIPTIONS[operation.title] ?? A11Y_COPY.noDescription}
+            {t(PAGE_DESCRIPTIONS[operation.title] ?? A11Y_COPY.noDescription)}
           </CardDescription>
         </div>
         {(operation.title === OPERATION_TITLES.activityReport ||
           operation.title === OPERATION_TITLES.supplierReport) &&
           Array.isArray(data) &&
-          data.length > 0 && <ReportExports path={operation.path} title={operation.title} />}
+          data.length > 0 && <ReportExports path={operation.path} title={t(operation.title)} />}
         {operation.title === OPERATION_TITLES.valuationReport && <ValuationDownload data={data} />}
         {isAutoFetchQuery && (
           <RefreshButton
@@ -400,22 +405,30 @@ export function OperationForm({ operation, session }: { operation: Operation; se
                 return <input key={key} type="hidden" name={key} value={generatedRefs[key] ?? ''} />
               }
 
-              if (isReferenceField) {
-                return <input key={key} type="hidden" name={key} value={generatedRefs[key] ?? ''} />
+              if (
+                operation.title === OPERATION_TITLES.newOrder &&
+                key === FIELD_NAMES.allowBackorder
+              ) {
+                return <input key={key} type="hidden" name={key} value={COPY.booleanFalse} />
               }
 
+              const required = isFieldRequired(key)
               const choices = getChoices(key, type)
 
               return (
                 <label key={key}>
-                  <span>{getFriendlyFieldLabel(operation.title, key)}</span>
+                  <span>
+                    {t(getFriendlyFieldLabel(operation.title, key))}
+                    {required && <RequiredMark />}
+                  </span>
                   {choices ? (
                     <select
                       name={key}
+                      required={required}
                       aria-invalid={Boolean(fieldErrors[key])}
                       onChange={() => clearFieldError(key)}
                     >
-                      <option value="">{COPY.none}</option>
+                      <option value="">{t(COPY.none)}</option>
                       {choices.map(([value, text]) => (
                         <option key={value} value={value}>
                           {text}
@@ -425,6 +438,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
                   ) : (
                     <Input
                       name={key}
+                      required={required}
                       type={type === FIELD_TYPES.number ? 'number' : 'text'}
                       step="any"
                       aria-invalid={Boolean(fieldErrors[key])}
@@ -436,7 +450,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
               )
             })}
             <Button className="self-end sm:w-fit" disabled={isLoading}>
-              {isLoading ? COPY.loading : operation.title}
+              {t(isLoading ? COPY.loading : operation.title)}
             </Button>
           </form>
         )}
@@ -449,7 +463,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
 
         {isLoading && isAutoFetchQuery && (
           <p role="status" aria-live="polite" className="text-muted-foreground text-sm">
-            {COPY.loading}
+            {t(COPY.loading)}
           </p>
         )}
 
@@ -467,20 +481,20 @@ export function OperationForm({ operation, session }: { operation: Operation; se
         {isSuccess && (
           <section aria-live="polite">
             {data == null ? (
-              <p className="rounded-lg border p-4 text-sm">{COPY.save}</p>
+              <p className="rounded-lg border p-4 text-sm">{t(COPY.save)}</p>
             ) : Array.isArray(data) && data.length === 0 ? (
-              <EmptyState message={COPY.empty} bordered />
+              <EmptyState message={t(COPY.empty)} bordered />
             ) : Array.isArray(data) ? (
               <DataTable
                 data={data as Record<string, unknown>[]}
                 searchPlaceholder={TABLE_COPY.searchPrefix(operation.title)}
-                emptyMessage={COPY.empty}
+                emptyMessage={t(COPY.empty)}
                 columns={Object.keys((data[0] as Record<string, unknown>) ?? {})
                   .filter((col) => isVisibleColumn(col, operation.title))
                   .map((col): DataTableColumnDef<Record<string, unknown>> => ({
                     id: col,
                     accessorFn: (row) => resolveDisplayText(col, row[col]),
-                    header: getColumnLabel(col, formatLabel),
+                    header: t(getColumnLabel(col, formatLabel)),
                     cell: ({ row }) => renderCellValue(col, row.original[col]),
                   }))}
               />
@@ -490,7 +504,9 @@ export function OperationForm({ operation, session }: { operation: Operation; se
                   .filter(([name]) => isVisibleColumn(name, operation.title))
                   .map(([name, value]) => (
                     <div className="grid gap-1 sm:grid-cols-[10rem_1fr]" key={name}>
-                      <dt className="text-muted-foreground">{getColumnLabel(name, formatLabel)}</dt>
+                      <dt className="text-muted-foreground">
+                        {t(getColumnLabel(name, formatLabel))}
+                      </dt>
                       <dd className="break-all">{renderCellValue(name, value)}</dd>
                     </div>
                   ))}

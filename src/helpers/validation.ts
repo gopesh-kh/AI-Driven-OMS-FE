@@ -72,6 +72,8 @@ const OPTIONAL_FIELDS = new Set<string>([
   FIELD_NAMES.warehouseId,
   FIELD_NAMES.effectiveTo,
 ])
+
+export const isFieldRequired = (key: string) => !OPTIONAL_FIELDS.has(key)
 const GUID_FIELDS = new Set<string>([
   FIELD_NAMES.productId,
   FIELD_NAMES.siteId,

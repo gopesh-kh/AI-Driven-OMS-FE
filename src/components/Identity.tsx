@@ -13,6 +13,8 @@ import {
 import { useAppDispatch, useAppSelector } from '../redux/hooks'
 import { clearAuth, selectSession, setSession } from '../redux/slices/authSlice'
 import { toast } from '../services/toast'
+import { useLanguage } from '../hooks/useLanguage'
+import { LanguageSwitch } from './LanguageSwitch'
 import { COPY, FIELD_NAMES } from '../constants/copy'
 import { VALIDATION_MESSAGES } from '../constants/validation'
 import { AUTH_MODES, type AuthMode } from '../types/enums/authMode'
@@ -29,6 +31,7 @@ import { BrandLogo } from './BrandLogo'
 import { ThemeSwitch } from './ThemeSwitch'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { FieldError } from './ui/field-error'
+import { RequiredMark } from './ui/required-mark'
 import { Input } from './ui/input'
 import { Button } from './ui/button'
 
@@ -60,6 +63,7 @@ function collectErrors(mode: AuthMode, form: FormData): FieldErrors {
 }
 
 export function Identity() {
+  const { t } = useLanguage()
   const dispatch = useAppDispatch()
   const session = useAppSelector(selectSession)
   const [loginMutation] = useLoginMutation()
@@ -175,7 +179,7 @@ export function Identity() {
 
   if (session) {
     return (
-      <Suspense fallback={<p role="status">{COPY.loading}</p>}>
+      <Suspense fallback={<p role="status">{t(COPY.loading)}</p>}>
         <Workspace
           session={session}
           onLogout={() =>
@@ -214,19 +218,25 @@ export function Identity() {
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between border-b bg-card px-6 py-3">
         <BrandLogo />
-        <ThemeSwitch />
+        <div className="flex flex-wrap items-center gap-2">
+          <LanguageSwitch />
+          <ThemeSwitch />
+        </div>
       </header>
       <div className="px-4 py-10">
         <Card className="mx-auto max-w-md shadow-xs">
           <CardHeader>
-            <CardTitle className="text-2xl">{titleByMode[mode]}</CardTitle>
-            <CardDescription>{descriptionByMode[mode]}</CardDescription>
+            <CardTitle className="text-2xl">{t(titleByMode[mode])}</CardTitle>
+            <CardDescription>{t(descriptionByMode[mode])}</CardDescription>
           </CardHeader>
           <CardContent>
             <form key={mode} noValidate onSubmit={handleSubmit} className="grid gap-5">
               {(mode === AUTH_MODES.login || mode === AUTH_MODES.signup) && (
                 <label>
-                  {COPY.username}
+                  <span>
+                    {t(COPY.username)}
+                    <RequiredMark />
+                  </span>
                   <Input
                     required
                     name={FIELD_NAMES.username}
@@ -242,7 +252,10 @@ export function Identity() {
                 mode === AUTH_MODES.forgot ||
                 mode === AUTH_MODES.reset) && (
                 <label>
-                  {COPY.email}
+                  <span>
+                    {t(COPY.email)}
+                    <RequiredMark />
+                  </span>
                   <Input
                     required
                     type="email"
@@ -258,7 +271,10 @@ export function Identity() {
 
               {mode === AUTH_MODES.reset && (
                 <label>
-                  {COPY.resetToken}
+                  <span>
+                    {t(COPY.resetToken)}
+                    <RequiredMark />
+                  </span>
                   <Input
                     required
                     inputMode="numeric"
@@ -275,7 +291,10 @@ export function Identity() {
 
               {(mode === AUTH_MODES.login || mode === AUTH_MODES.signup) && (
                 <label>
-                  {COPY.password}
+                  <span>
+                    {t(COPY.password)}
+                    <RequiredMark />
+                  </span>
                   <Input
                     required
                     type="password"
@@ -290,7 +309,10 @@ export function Identity() {
 
               {mode === AUTH_MODES.reset && (
                 <label>
-                  {COPY.newPassword}
+                  <span>
+                    {t(COPY.newPassword)}
+                    <RequiredMark />
+                  </span>
                   <Input
                     required
                     type="password"
@@ -315,7 +337,7 @@ export function Identity() {
                 </p>
               )}
 
-              <Button disabled={busy}>{busy ? COPY.loading : titleByMode[mode]}</Button>
+              <Button disabled={busy}>{t(busy ? COPY.loading : titleByMode[mode])}</Button>
 
               <div className="grid gap-2">
                 {mode === AUTH_MODES.login && (
@@ -325,14 +347,14 @@ export function Identity() {
                       type="button"
                       onClick={() => switchMode(AUTH_MODES.signup)}
                     >
-                      {COPY.signUpLink}
+                      {t(COPY.signUpLink)}
                     </Button>
                     <Button
                       variant="ghost"
                       type="button"
                       onClick={() => switchMode(AUTH_MODES.forgot)}
                     >
-                      {COPY.forgotPasswordLink}
+                      {t(COPY.forgotPasswordLink)}
                     </Button>
                   </>
                 )}
@@ -343,7 +365,7 @@ export function Identity() {
                     type="button"
                     onClick={() => switchMode(AUTH_MODES.login)}
                   >
-                    {COPY.backToLogin}
+                    {t(COPY.backToLogin)}
                   </Button>
                 )}
               </div>

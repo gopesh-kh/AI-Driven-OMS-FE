@@ -1,19 +1,18 @@
 import type { NavGroupConfig } from './interfaces/NavGroupConfig'
-import { InsightContext } from '../hooks/usePinnedInsight'
-import { PinnedInsight } from './PinnedInsight'
 import { ActivityReport } from './ActivityReport'
-import type { AiAskResponse } from '../services/api'
 import { useState } from 'react'
+import { useLanguage } from '../hooks/useLanguage'
+import { LanguageSwitch } from './LanguageSwitch'
 import { NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import {
-  Bell,
   Boxes,
+  FileText,
+  Truck,
   ChevronDown,
   ChevronRight,
   LayoutDashboard,
   LogOut,
   Menu,
-  Plus,
   Search,
   ShieldCheck,
   ShoppingCart,
@@ -22,26 +21,23 @@ import {
 } from 'lucide-react'
 import { type Session } from '../services/session'
 import { inventoryApi } from '../services/api'
-import { useAppDispatch } from '../redux/hooks'
-import { toast } from '../services/toast'
 import { actions, type Operation } from '../services/operations'
 import { COPY, OPERATION_TITLES } from '../constants/copy'
 import { A11Y_COPY } from '../constants/accessibility'
 import { DASHBOARD_COPY } from '../constants/dashboard'
-import { ALL_API_TAGS } from '../constants/api'
 import { ROLES, type AccessRole } from '../constants/roles'
 import { buildTaskPath, ROUTES } from '../constants/routes'
+import { RELATED_TASKS } from '../constants/relatedTasks'
 import { AuditHistory } from './AuditHistory'
 
 import { NAV_GROUP_LABELS } from '../constants/workspace'
 
 import { cn } from '../helpers/styles'
 import { DashboardOverview } from './DashboardOverview'
-import { AiAssistant } from './AiAssistant'
-import { AiAssistantBubble } from './AiAssistantBubble'
+import { CommandPalette } from './CommandPalette'
 import { BrandLogo } from './BrandLogo'
-import { RefreshButton } from './RefreshButton'
 import { ThemeSwitch } from './ThemeSwitch'
+import { COMMAND_PALETTE_COPY } from '../constants/commandPalette'
 
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -60,13 +56,44 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       OPERATION_TITLES.stockBalances,
       OPERATION_TITLES.catalog,
       OPERATION_TITLES.openingStock,
+      OPERATION_TITLES.stockLedger,
+      OPERATION_TITLES.cycleCounts,
     ],
   },
   {
     id: 'purchasing',
     label: NAV_GROUP_LABELS.purchasing,
     icon: ShoppingCart,
-    titles: [OPERATION_TITLES.purchaseOrders, OPERATION_TITLES.supplierDirectory],
+    titles: [
+      OPERATION_TITLES.purchaseOrders,
+      OPERATION_TITLES.newPurchaseOrder,
+      OPERATION_TITLES.receivePurchaseOrder,
+      OPERATION_TITLES.supplierDirectory,
+      OPERATION_TITLES.newSupplier,
+    ],
+  },
+  {
+    id: 'fulfillment',
+    label: NAV_GROUP_LABELS.fulfillment,
+    icon: Truck,
+    titles: [
+      OPERATION_TITLES.salesOrders,
+      OPERATION_TITLES.newOrder,
+      OPERATION_TITLES.transfers,
+      OPERATION_TITLES.newTransfer,
+      OPERATION_TITLES.customers,
+    ],
+  },
+  {
+    id: 'reports',
+    label: NAV_GROUP_LABELS.reports,
+    icon: FileText,
+    titles: [
+      OPERATION_TITLES.valuationReport,
+      OPERATION_TITLES.activityReport,
+      OPERATION_TITLES.supplierReport,
+      OPERATION_TITLES.auditHistory,
+    ],
   },
   {
     id: 'governance',
@@ -93,17 +120,17 @@ function findGroupIdForSlug(slug: string | undefined): string | null {
 }
 
 export function Workspace({ session, onLogout }: { session: Session; onLogout?: () => void }) {
-  const dispatch = useAppDispatch()
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const [search, setSearch] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [expandedGroup, setExpandedGroup] = useState<string | null>(() => {
     const match = window.location.pathname.match(/\/task\/([^/]+)/)
     return findGroupIdForSlug(match?.[1]) ?? 'inventory'
   })
 
   const { data: summary } = inventoryApi.useDashboardQuery()
-  const { data: purchaseOrders = [] } = inventoryApi.usePurchaseOrdersQuery()
   const pendingCount = summary?.pendingApprovals ?? 0
 
   const available = actions.filter(
@@ -126,18 +153,13 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
     setExpandedGroup((current) => (current === groupId ? null : groupId))
   }
 
-  const handleSync = () => {
-    dispatch(inventoryApi.util.invalidateTags([...ALL_API_TAGS]))
-    toast.info(DASHBOARD_COPY.syncButton)
-  }
-
   const sidebarContent = (
     <>
       <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
         <BrandLogo />
         <button
           type="button"
-          aria-label={A11Y_COPY.closeMenu}
+          aria-label={t(A11Y_COPY.closeMenu)}
           onClick={() => setMobileMenuOpen(false)}
           className="rounded-md p-1 text-muted-foreground hover:bg-muted md:hidden"
         >
@@ -153,17 +175,20 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           />
           <Input
             value={search}
-            aria-label={DASHBOARD_COPY.searchPlaceholder}
+            aria-label={t(DASHBOARD_COPY.searchPlaceholder)}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={DASHBOARD_COPY.searchPlaceholder}
+            placeholder={t(DASHBOARD_COPY.searchPlaceholder)}
             className="h-9 bg-card pl-8 text-xs"
           />
         </div>
       </div>
 
-      <nav aria-label={A11Y_COPY.sidebarNav} className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+      <nav
+        aria-label={t(A11Y_COPY.sidebarNav)}
+        className="flex-1 space-y-1 overflow-y-auto px-3 pb-4"
+      >
         <p className="mb-1.5 px-2.5 font-semibold text-[11px] text-muted-foreground tracking-wider">
-          {DASHBOARD_COPY.mainSection}
+          {t(DASHBOARD_COPY.mainSection)}
         </p>
         <NavLink
           to={ROUTES.home}
@@ -182,7 +207,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           }
         >
           <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
-          <span>{DASHBOARD_COPY.dashboardNav}</span>
+          <span>{t(DASHBOARD_COPY.dashboardNav)}</span>
         </NavLink>
 
         {NAV_GROUPS.map((group) => {
@@ -192,8 +217,9 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
             .filter(
               (item) =>
                 !normalizedSearch ||
+                t(item.title).toLowerCase().includes(normalizedSearch) ||
                 item.title.toLowerCase().includes(normalizedSearch) ||
-                group.label.toLowerCase().includes(normalizedSearch),
+                t(group.label).toLowerCase().includes(normalizedSearch),
             )
 
           if (groupItems.length === 0) return null
@@ -203,8 +229,8 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
           const groupBadge =
             group.id === 'governance' && pendingCount > 0
               ? pendingCount
-              : group.id === 'purchasing' && purchaseOrders.length > 0
-                ? purchaseOrders.length
+              : group.id === 'purchasing' && (summary?.openPurchaseOrders ?? 0) > 0
+                ? (summary?.openPurchaseOrders ?? 0)
                 : null
 
           return (
@@ -225,7 +251,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
                     className={cn('size-4 shrink-0', isOpen && 'text-primary')}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{group.label}</span>
+                  <span className="truncate">{t(group.label)}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {groupBadge !== null && (
@@ -260,7 +286,7 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
                         )
                       }
                     >
-                      {action.title}
+                      {t(action.title)}
                     </NavLink>
                   ))}
                 </div>
@@ -281,14 +307,14 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
               {session.role.slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="truncate font-semibold text-xs">{session.role}</p>
-              <p className="truncate text-[11px] text-muted-foreground">{COPY.brand}</p>
+              <p className="truncate font-semibold text-xs">{t(session.role)}</p>
+              <p className="truncate text-[11px] text-muted-foreground">{t(COPY.brand)}</p>
             </div>
           </div>
           {onLogout && (
             <button
               type="button"
-              aria-label={DASHBOARD_COPY.signOutLabel}
+              aria-label={t(DASHBOARD_COPY.signOutLabel)}
               onClick={onLogout}
               className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -300,138 +326,149 @@ export function Workspace({ session, onLogout }: { session: Session; onLogout?: 
     </>
   )
 
-  const [pinned, pin] = useState<AiAskResponse | null>(null)
   return (
-    <InsightContext.Provider value={{ pinned, pin }}>
-      <div className="flex h-screen overflow-hidden bg-background">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground focus:text-sm"
-        >
-          {A11Y_COPY.skipToMain}
-        </a>
+    <div className="flex h-screen overflow-hidden bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground focus:text-sm"
+      >
+        {t(A11Y_COPY.skipToMain)}
+      </a>
 
-        {/* Desktop Sidebar */}
-        <aside className="hidden h-full w-64 shrink-0 flex-col overflow-hidden border-r bg-sidebar md:flex">
-          {sidebarContent}
-        </aside>
+      {/* Desktop Sidebar */}
+      <aside className="hidden h-full w-64 shrink-0 flex-col overflow-hidden border-r bg-sidebar md:flex">
+        {sidebarContent}
+      </aside>
 
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true">
-            <div
-              className="fixed inset-0 bg-foreground/30 backdrop-blur-[1px]"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-hidden border-r bg-sidebar shadow-xl">
-              {sidebarContent}
-            </aside>
-          </div>
-        )}
-
-        {/* Main Column */}
-        <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
-            <div className="flex items-center gap-2.5">
-              <Button
-                variant="outline"
-                size="sm"
-                className="md:hidden"
-                aria-label={A11Y_COPY.mobileMenuToggle}
-                onClick={() => setMobileMenuOpen(true)}
-              >
-                <Menu className="size-4" aria-hidden="true" />
-              </Button>
-              <h1 className="font-semibold text-base tracking-tight">
-                <Routes>
-                  <Route path={ROUTES.home} element={<>{DASHBOARD_COPY.overviewTitle}</>} />
-                  <Route path={ROUTES.assistant} element={<>{OPERATION_TITLES.aiAssistant}</>} />
-                  <Route path={ROUTES.task} element={<TaskHeading available={available} />} />
-                  <Route path={ROUTES.wildcard} element={<>{DASHBOARD_COPY.overviewTitle}</>} />
-                </Routes>
-              </h1>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={DASHBOARD_COPY.alertsButton}
-                onClick={() => navigateToTitle(OPERATION_TITLES.approvalQueue)}
-              >
-                <Bell className="size-3.5" aria-hidden="true" />
-                <span>{DASHBOARD_COPY.alertsButton}</span>
-                {pendingCount > 0 && (
-                  <span className="ml-0.5 rounded-full bg-destructive px-1.5 font-semibold text-[10px] text-destructive-foreground">
-                    {pendingCount}
-                  </span>
-                )}
-              </Button>
-              <RefreshButton onClick={handleSync} hideLabelOnMobile />
-              <ThemeSwitch />
-              {(session.role === ROLES.administrator ||
-                session.role === ROLES.procurementOfficer) && (
-                <Button
-                  size="sm"
-                  onClick={() => navigateToTitle(OPERATION_TITLES.newPurchaseOrder)}
-                >
-                  <Plus className="size-3.5" aria-hidden="true" />
-                  <span>{DASHBOARD_COPY.exportButton}</span>
-                </Button>
-              )}
-            </div>
-          </header>
-
-          <main
-            id="main-content"
-            tabIndex={-1}
-            className="flex-1 overflow-y-auto focus:outline-none"
-          >
-            <div className="mx-auto w-full max-w-7xl p-4 pb-24 sm:p-5 sm:pb-24">
-              <Routes>
-                <Route
-                  path={ROUTES.home}
-                  element={
-                    <>
-                      <PinnedInsight />
-                      <DashboardOverview onNavigate={navigateToTitle} />
-                    </>
-                  }
-                />
-                <Route path={ROUTES.assistant} element={<AiAssistant />} />
-                <Route
-                  path={ROUTES.task}
-                  element={<Task available={available} session={session} />}
-                />
-                <Route
-                  path={ROUTES.wildcard}
-                  element={
-                    <>
-                      <PinnedInsight />
-                      <DashboardOverview onNavigate={navigateToTitle} />
-                    </>
-                  }
-                />
-              </Routes>
-            </div>
-          </main>
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true">
+          <div
+            className="fixed inset-0 bg-foreground/30 backdrop-blur-[1px]"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-hidden border-r bg-sidebar shadow-xl">
+            {sidebarContent}
+          </aside>
         </div>
+      )}
 
-        <AiAssistantBubble />
+      {/* Main Column */}
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="sm"
+              className="md:hidden"
+              aria-label={t(A11Y_COPY.mobileMenuToggle)}
+              onClick={() => setMobileMenuOpen(true)}
+            >
+              <Menu className="size-4" aria-hidden="true" />
+            </Button>
+            <h1 className="font-semibold text-base tracking-tight">
+              <Routes>
+                <Route path={ROUTES.home} element={<>{t(DASHBOARD_COPY.overviewTitle)}</>} />
+                <Route path={ROUTES.task} element={<TaskHeading available={available} />} />
+                <Route path={ROUTES.wildcard} element={<>{t(DASHBOARD_COPY.overviewTitle)}</>} />
+              </Routes>
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPaletteOpen(true)}
+              aria-label={COMMAND_PALETTE_COPY.triggerLabel}
+              className="gap-2 text-muted-foreground"
+            >
+              <Search className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{COMMAND_PALETTE_COPY.triggerLabel}</span>
+              <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] sm:inline">
+                {COMMAND_PALETTE_COPY.shortcutHint}
+              </kbd>
+            </Button>
+            <LanguageSwitch />
+            <ThemeSwitch />
+          </div>
+        </header>
+
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
+          <div className="mx-auto w-full max-w-7xl p-4 pb-24 sm:p-5 sm:pb-24">
+            <Routes>
+              <Route
+                path={ROUTES.home}
+                element={
+                  <>
+                    <DashboardOverview
+                      onNavigate={navigateToTitle}
+                      canNavigate={(title) => availableByTitle.has(title)}
+                    />
+                  </>
+                }
+              />
+              <Route
+                path={ROUTES.task}
+                element={<Task available={available} session={session} />}
+              />
+              <Route
+                path={ROUTES.wildcard}
+                element={
+                  <>
+                    <DashboardOverview
+                      onNavigate={navigateToTitle}
+                      canNavigate={(title) => availableByTitle.has(title)}
+                    />
+                  </>
+                }
+              />
+            </Routes>
+          </div>
+        </main>
       </div>
-    </InsightContext.Provider>
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        availableTitles={available.map((action) => action.title)}
+        onNavigateHome={() => {
+          setExpandedGroup(null)
+          navigate(ROUTES.home)
+        }}
+        onNavigateTitle={navigateToTitle}
+      />
+    </div>
   )
 }
 
 function TaskHeading({ available }: { available: Operation[] }) {
   const { taskId } = useParams()
+  const { t } = useLanguage()
   const operation = available.find((action) => buildSlug(action.title) === taskId)
-  return <>{operation?.title ?? DASHBOARD_COPY.overviewTitle}</>
+  return <>{t(operation?.title ?? DASHBOARD_COPY.overviewTitle)}</>
+}
+
+function TaskLinks({ title, available }: { title: string; available: Operation[] }) {
+  const { t } = useLanguage()
+  const allowedTitles = new Set(available.map((operation) => operation.title))
+  const links = (RELATED_TASKS[title] ?? []).filter((item) => allowedTitles.has(item))
+  if (!links.length) return null
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {links.map((item) => (
+        <Button key={item} asChild size="sm" variant="outline">
+          <NavLink to={buildTaskPath(buildSlug(item))}>{t(item)}</NavLink>
+        </Button>
+      ))}
+    </div>
+  )
 }
 
 function Task({ available, session }: { available: Operation[]; session: Session }) {
   const { taskId } = useParams()
+  const { t } = useLanguage()
   const operation = available.find((action) => buildSlug(action.title) === taskId)
-  if (!operation) return <p>{COPY.summary}</p>
+  if (!operation) return <p>{t(COPY.summary)}</p>
   if (
     operation.title === OPERATION_TITLES.activityReport ||
     operation.title === OPERATION_TITLES.supplierReport
@@ -443,7 +480,17 @@ function Task({ available, session }: { available: Operation[]; session: Session
     return <ApprovalQueueView isAdmin={session.role === ROLES.administrator} />
   }
   if (operation.title === OPERATION_TITLES.purchaseOrders) {
-    return <PurchaseOrdersView session={session} />
+    return (
+      <div className="grid gap-3">
+        <TaskLinks title={operation.title} available={available} />
+        <PurchaseOrdersView session={session} />
+      </div>
+    )
   }
-  return <OperationForm key={taskId} operation={operation} session={session} />
+  return (
+    <div className="grid gap-3">
+      <TaskLinks title={operation.title} available={available} />
+      <OperationForm key={taskId} operation={operation} session={session} />
+    </div>
+  )
 }

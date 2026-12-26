@@ -32,6 +32,7 @@ import {
   X,
 } from 'lucide-react'
 import { TABLE_COPY, TABLE_PAGE_SIZES } from '../../constants/table'
+import { useViewMode } from '../../hooks/useViewMode'
 import { exportRowsAsCsv, exportRowsAsExcel, exportRowsAsPdf } from '../../helpers/tableExport'
 import { Button } from './button'
 import { Input } from './input'
@@ -70,8 +71,6 @@ export interface DataTableProps<TData extends Record<string, unknown>> {
   exportTitle?: string
 }
 
-type ViewMode = 'table' | 'cards'
-
 export function DataTable<TData extends Record<string, unknown>>({
   data,
   columns,
@@ -82,7 +81,7 @@ export function DataTable<TData extends Record<string, unknown>>({
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [globalFilter, setGlobalFilter] = useState('')
-  const [viewMode, setViewMode] = useState<ViewMode>('table')
+  const { viewMode, setViewMode } = useViewMode('table')
 
   const safeData = useMemo(() => data, [data])
   const safeColumns = useMemo(() => columns, [columns])

@@ -6,15 +6,16 @@ import { API_HEADERS } from '../constants/api'
 import { useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import {
+  Send,
+  Sparkles,
   Download,
   FileSpreadsheet,
   FileText,
   LayoutGrid,
-  Send,
-  Sparkles,
   Table2,
 } from 'lucide-react'
-import { inventoryApi, type AiAskResponse } from '../services/api'
+import { useAiPrompt } from '../hooks/useAiPrompt'
+import { useViewMode } from '../hooks/useViewMode'
 import { toast } from '../services/toast'
 import { AI_COPY, AI_SUGGESTED_QUESTIONS } from '../constants/ai'
 import { TABLE_COPY } from '../constants/table'
@@ -33,36 +34,23 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
   const { pin } = usePinnedInsight()
   const [warehouse, setWarehouse] = useState('')
   const [days, setDays] = useState<number>(REPORTING.defaultHorizon)
-  const [askAi, { isLoading }] = inventoryApi.useAskAiMutation()
-  const [warning, setWarning] = useState<string>()
-  const [response, setResponse] = useState<AiAskResponse | null>(null)
-  const [insightView, setInsightView] = useState<'cards' | 'table'>('cards')
+  const { ask, clear: clearAi, response, error: warning, isLoading } = useAiPrompt()
+  const { viewMode: insightView, setViewMode: setInsightView } = useViewMode('cards')
 
   async function submitQuestion(rawQuestion: string) {
-    const trimmed = rawQuestion.trim()
-    setResponse(null)
-    setWarning(undefined)
-    if (trimmed.length < AI_COPY.minLength || trimmed.length > AI_COPY.maxLength) {
-      const message =
-        trimmed.length < AI_COPY.minLength
-          ? AI_COPY.shortQuestionWarning
-          : AI_COPY.longQuestionWarning
-      setWarning(message)
-      toast.warning(message)
-      return
-    }
-
-    const result = await askAi({
-      question: trimmed,
+    const failure = await ask(rawQuestion, {
       warehouseId: warehouse || undefined,
       horizonDays: days,
     })
-    if ('error' in result) {
-      toast.error(AI_COPY.requestError)
+    if (failure) {
+      if (failure === AI_COPY.requestError) {
+        toast.error(failure)
+      } else {
+        toast.warning(failure)
+      }
       return
     }
 
-    setResponse(result.data)
     form.reset()
   }
 
@@ -107,11 +95,11 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
               days={days}
               onWarehouse={(value) => {
                 setWarehouse(value)
-                setResponse(null)
+                clearAi()
               }}
               onDays={(value) => {
                 setDays(value)
-                setResponse(null)
+                clearAi()
               }}
               forecast
             />
@@ -136,7 +124,7 @@ export function AiAssistant({ compact = false }: AiAssistantProps) {
                   placeholder={AI_COPY.inputPlaceholder}
                   onBlur={field.handleBlur}
                   onChange={(event) => {
-                    setWarning(undefined)
+                    clearAi()
                     field.handleChange(event.target.value)
                   }}
                 />

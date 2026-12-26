@@ -11,7 +11,9 @@ import {
   Warehouse,
   X,
 } from 'lucide-react'
-import { inventoryApi, type AiAskResponse } from '../services/api'
+import { inventoryApi } from '../services/api'
+import { useAiPrompt } from '../hooks/useAiPrompt'
+import { useInventoryLookups } from '../hooks/useInventoryLookups'
 import { COMMAND_PALETTE_COPY } from '../constants/commandPalette'
 import { OPERATION_TITLES } from '../constants/copy'
 import { formatOrderCode, RECORD_STATUS } from '../constants/status'
@@ -45,22 +47,23 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
-  const [aiResponse, setAiResponse] = useState<AiAskResponse | null>(null)
-  const [aiError, setAiError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const { data: sites = [] } = inventoryApi.useSitesQuery(undefined, { skip: !open })
-  const { data: catalog = [] } = inventoryApi.useCatalogQuery(undefined, { skip: !open })
-  const { data: suppliers = [] } = inventoryApi.useSuppliersQuery(undefined, { skip: !open })
+  const { sites, catalog, suppliers } = useInventoryLookups({ skip: !open })
   const { data: orders = [] } = inventoryApi.usePurchaseOrdersQuery(undefined, { skip: !open })
   const { data: approvals = [] } = inventoryApi.useApprovalsQuery(undefined, { skip: !open })
-  const [askAi, { isLoading: isAsking }] = inventoryApi.useAskAiMutation()
+  const {
+    ask,
+    clear: clearAi,
+    response: aiResponse,
+    error: aiError,
+    isLoading: isAsking,
+  } = useAiPrompt()
 
   const closePalette = () => {
     setQuery('')
     setActiveIndex(0)
-    setAiResponse(null)
-    setAiError(null)
+    clearAi()
     onOpenChange(false)
   }
 
@@ -71,8 +74,7 @@ export function CommandPalette({
         if (open) {
           setQuery('')
           setActiveIndex(0)
-          setAiResponse(null)
-          setAiError(null)
+          clearAi()
           onOpenChange(false)
         } else {
           onOpenChange(true)
@@ -80,14 +82,13 @@ export function CommandPalette({
       } else if (event.key === 'Escape' && open) {
         setQuery('')
         setActiveIndex(0)
-        setAiResponse(null)
-        setAiError(null)
+        clearAi()
         onOpenChange(false)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onOpenChange, open])
+  }, [clearAi, onOpenChange, open])
 
   useEffect(() => {
     if (open) {
@@ -190,16 +191,7 @@ export function CommandPalette({
   }, [allItems, normalized])
 
   async function runAskAi(question: string) {
-    const clean = question.trim()
-    if (clean.length < 2) return
-    setAiError(null)
-    setAiResponse(null)
-    const result = await askAi({ question: clean })
-    if ('error' in result) {
-      setAiError(COMMAND_PALETTE_COPY.aiError)
-      return
-    }
-    setAiResponse(result.data)
+    await ask(question)
   }
 
   if (!open) {
@@ -231,8 +223,7 @@ export function CommandPalette({
             onChange={(event) => {
               setQuery(event.target.value)
               setActiveIndex(0)
-              setAiResponse(null)
-              setAiError(null)
+              clearAi()
             }}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {

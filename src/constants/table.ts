@@ -10,4 +10,10 @@ export const TABLE_COPY = {
   recordCount: (count: number) => `${count} record${count === 1 ? '' : 's'}`,
   pageIndicator: (current: number, total: number) => `Page ${current} of ${total}`,
   searchPrefix: (title: string) => `Search ${title.toLowerCase()}…`,
+  viewTable: 'Table',
+  viewCards: 'Cards',
+  exportCsv: 'CSV',
+  exportExcel: 'Excel',
+  exportPdf: 'PDF',
+  defaultExportName: 'inventory-export',
 } as const

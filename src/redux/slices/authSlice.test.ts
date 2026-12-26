@@ -22,13 +22,13 @@ it('stores and clears access token and session via typed RTK 2.x slice selectors
   testStore.dispatch(
     setSession({
       accessToken: 'jwt-full-456',
-      role: 'Administrator',
+      role: 'Admin',
       warehouseId: 'wh-1',
     }),
   )
   expect(selectSession(testStore.getState())).toEqual({
     accessToken: 'jwt-full-456',
-    role: 'Administrator',
+    role: 'Admin',
     warehouseId: 'wh-1',
   })
 

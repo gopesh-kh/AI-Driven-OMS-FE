@@ -401,9 +401,7 @@ export function OperationForm({ operation, session }: { operation: Operation; se
               }
 
               if (isReferenceField) {
-                return (
-                  <input key={key} type="hidden" name={key} value={generatedRefs[key] ?? ''} />
-                )
+                return <input key={key} type="hidden" name={key} value={generatedRefs[key] ?? ''} />
               }
 
               const choices = getChoices(key, type)

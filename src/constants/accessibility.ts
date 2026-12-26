@@ -40,7 +40,7 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
   [OPERATION_TITLES.submitPurchaseOrder]:
     'Submit a draft purchase order to enter the administrator approval queue.',
   [OPERATION_TITLES.approvePurchaseOrder]:
-    'Approve a submitted purchase order (Administrator access required).',
+    'Approve a submitted purchase order (Admin access required).',
   [OPERATION_TITLES.sendPurchaseOrder]:
     'Mark an approved purchase order as sent to the supplier so goods can be received.',
   [OPERATION_TITLES.receivePurchaseOrder]:
@@ -60,7 +60,7 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
   [OPERATION_TITLES.userDirectory]:
     'See every registered user account, email, assigned role, warehouse scope, and status.',
   [OPERATION_TITLES.changeAccess]:
-    'Assign roles (Administrator, WarehouseManager, ProcurementOfficer, SalesExecutive, Auditor), warehouse scope, or disable an account.',
+    'Assign roles (Admin, WarehouseAdmin, Buyer, Seller, User), warehouse scope, or disable an account.',
   [OPERATION_TITLES.transfers]:
     'Monitor inter-warehouse stock transfers, in-transit shipments, and any quantity discrepancies.',
   [OPERATION_TITLES.approveTransfer]:

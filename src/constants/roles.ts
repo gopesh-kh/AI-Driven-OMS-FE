@@ -1,9 +1,9 @@
 export const ROLES = {
-  administrator: 'Administrator',
-  warehouseManager: 'WarehouseManager',
-  procurementOfficer: 'ProcurementOfficer',
-  salesExecutive: 'SalesExecutive',
-  auditor: 'Auditor',
+  administrator: 'Admin',
+  warehouseManager: 'WarehouseAdmin',
+  procurementOfficer: 'Buyer',
+  salesExecutive: 'Seller',
+  auditor: 'User',
 } as const
 
 export type AccessRole = (typeof ROLES)[keyof typeof ROLES]

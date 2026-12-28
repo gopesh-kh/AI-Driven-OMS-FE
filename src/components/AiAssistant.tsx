@@ -1,0 +1,179 @@
+import { AiAnswerDetails } from './AiAnswerDetails'
+import { REPORTING } from '../constants/reporting'
+import { usePinnedInsight } from '../hooks/usePinnedInsight'
+import { ReportScope } from './ReportScope'
+import { downloadReport } from '../helpers/reporting'
+import { API_HEADERS } from '../constants/api'
+import { useState } from 'react'
+import { useForm } from '@tanstack/react-form'
+import { Send, Sparkles } from 'lucide-react'
+import { useAiPrompt } from '../hooks/useAiPrompt'
+import { toast } from '../services/toast'
+import { AI_COPY, AI_SUGGESTED_QUESTIONS } from '../constants/ai'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { StatusBadge } from './ui/status-badge'
+
+export interface AiAssistantProps {
+  compact?: boolean
+}
+
+export function AiAssistant({ compact = false }: AiAssistantProps) {
+  const { pin } = usePinnedInsight()
+  const [warehouse, setWarehouse] = useState('')
+  const [days, setDays] = useState<number>(REPORTING.defaultHorizon)
+  const { ask, clear: clearAi, response, error: warning, isLoading } = useAiPrompt()
+
+  async function submitQuestion(rawQuestion: string) {
+    const failure = await ask(rawQuestion, {
+      warehouseId: warehouse || undefined,
+      horizonDays: days,
+    })
+    if (failure) {
+      if (failure === AI_COPY.requestError) {
+        toast.error(failure)
+      } else {
+        toast.warning(failure)
+      }
+      return
+    }
+
+    form.reset()
+  }
+
+  const form = useForm({
+    defaultValues: { question: '' },
+    onSubmit: async ({ value }) => {
+      await submitQuestion(value.question)
+    },
+  })
+
+  return (
+    <div className="grid gap-4">
+      <Card className={compact ? 'border-0 bg-transparent shadow-none' : undefined}>
+        {!compact && (
+          <CardHeader className="border-b">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <Sparkles className="size-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <CardTitle>{AI_COPY.title}</CardTitle>
+                  <CardDescription>{AI_COPY.description}</CardDescription>
+                </div>
+              </div>
+              <StatusBadge variant="primary">{AI_COPY.engineBadge}</StatusBadge>
+            </div>
+          </CardHeader>
+        )}
+        <CardContent className={compact ? 'grid gap-3 p-0' : 'grid gap-4 pt-5'}>
+          {compact && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-muted-foreground text-xs">{AI_COPY.description}</p>
+              <StatusBadge variant="primary" className="shrink-0">
+                {AI_COPY.engineBadge}
+              </StatusBadge>
+            </div>
+          )}
+          <fieldset disabled={isLoading}>
+            <ReportScope
+              warehouse={warehouse}
+              days={days}
+              onWarehouse={(value) => {
+                setWarehouse(value)
+                clearAi()
+              }}
+              onDays={(value) => {
+                setDays(value)
+                clearAi()
+              }}
+              forecast
+            />
+          </fieldset>
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void form.handleSubmit()
+            }}
+            className="flex flex-col gap-2 sm:flex-row"
+          >
+            <form.Field name="question">
+              {(field) => (
+                <Input
+                  disabled={isLoading}
+                  aria-invalid={!!warning}
+                  name={field.name}
+                  value={field.state.value}
+                  aria-label={AI_COPY.inputLabel}
+                  placeholder={AI_COPY.inputPlaceholder}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => {
+                    clearAi()
+                    field.handleChange(event.target.value)
+                  }}
+                />
+              )}
+            </form.Field>
+            <Button type="submit" disabled={isLoading} className="shrink-0">
+              <Send className="size-4" aria-hidden="true" />
+              <span>{isLoading ? AI_COPY.thinkingButton : AI_COPY.askButton}</span>
+            </Button>
+          </form>
+          {warning && (
+            <p role="alert" className="text-sm text-destructive">
+              {warning}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            {AI_SUGGESTED_QUESTIONS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                disabled={isLoading}
+                onClick={() => void submitQuestion(prompt)}
+                className="rounded-full border bg-muted/60 px-3 py-1.5 text-muted-foreground text-xs transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {response && (
+        <Card aria-live="polite">
+          <CardHeader className="border-b pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-base">{AI_COPY.answerTitle}</CardTitle>
+              <StatusBadge variant="muted">
+                {AI_COPY.intentLabel}: {response.intent} · {AI_COPY.sourceLabel}: {response.source}
+              </StatusBadge>
+            </div>
+          </CardHeader>
+          <CardContent className="grid gap-4 pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => pin(response)}>
+                {REPORTING.pin}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  downloadReport(JSON.stringify(response), REPORTING.file, API_HEADERS.json)
+                }
+              >
+                {REPORTING.save}
+              </Button>
+            </div>
+            <AiAnswerDetails response={response} />
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  )
+}

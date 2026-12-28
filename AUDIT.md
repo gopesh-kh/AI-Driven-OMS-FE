@@ -1,4 +1,13 @@
-# Audit remediation · 24 December 2026
+# Audit remediation · Current state
+
+## Current verified baseline (20 clean commits on `dev` · `43b62ea`)
+
+- **Tables & exports:** Enabled `DataTable` `showTools = true` by default so every table supports filtering, sorting, Table/Cards view toggle, and exports **only filtered rows**. Replaced pop-up PDF print hack with unified **`ExportMenu`** dropdown (`Download CSV`, `Download Excel`, `Download PDF` via `jspdf` + `jspdf-autotable`).
+- **Unified Search & Ask AI:** Combined **`Ctrl+K` / `Cmd+K` / `Alt+K`** command palette and AI assistant inside `CommandPalette.tsx` (suggestion chips, `ReportScope` toggle, `AiAnswerDetails`, and `ExportMenu`). Removed dead `AiAssistantBubble`, `ReportExports`, and `ValuationDownload` components.
+- **Forms & API lookups:** Added reusable **`SearchableSelect`** (`src/components/ui/searchable-select.tsx`) and RTK Query endpoints (`salesOrders`, `customers`, `transfers`, `cycleCounts`) so zero raw ID text inputs remain. Added dedicated RTK Query tags (`orders`, `customers`, `transfers`, `counts`) and fixed `customers` cache invalidation.
+- **Localization, typography & responsiveness:** Migrated to **`i18next` + `react-i18next`** (`en`/`hi`) with **`Mukta` / `Hind`** Devanagari fonts and darkened light-mode Hindi contrast tokens (`html[lang='hi']`). Fixed responsive/overflow issues (`h-dvh` shell, root `min-w-0` on `Card`/`DataTable`/`SearchableSelect`/`OperationForm`, mobile-safe `ExportMenu`).
+- **Auth & code hygiene:** Added auth route syncing (`/login`, `/signup`, `/forgot-password`, `/reset-password`; redirects to `/` on login). Enforced **`curly: ['error', 'all']`** in `eslint.config.js` (after `prettier`). Removed 9 unused `export type` re-exports from `src/services/api.ts`.
+- **Verification:** `npm run check` passed (**Prettier**, **ESLint `--max-warnings 0`**, **Vitest 27/27 files / 128/128 tests**, **`tsc -b` 0 errors**, **Vite production build green**).
 
 ## Laptop setup and seeded demo
 

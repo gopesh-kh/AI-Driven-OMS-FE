@@ -25,12 +25,24 @@ Use shadcn/ui and shared theme tokens for both modes, centralized copy and opera
 
 ## Confirmed project architecture and conventions
 
-- Keep all colors and radius in the single `--palette-*` block inside `src/theme/theme.css` so changing one place updates both light and dark shadcn/ui themes (including `--success` and `--warning`).
-- Keep all strings, routes, HTTP methods, roles, theme keys, toast defaults, and validation messages in feature-scoped files under `src/constants/`.
-- Use `username` (not `alias`) for standard Login, Sign Up, Forgot Password, and Reset Password (no invitations), with RTK Query, `react-router-dom`, and explicit `credentials: 'same-origin'`.
+- Keep all colors and radius in the single `--palette-*` block inside `src/theme/theme.css` so changing one place updates both light and dark shadcn/ui themes (including `--success`, `--warning`, and `html[lang='hi']` contrast adjustments).
+- Keep all strings, routes, HTTP methods, roles (`Admin`, `WarehouseAdmin`, `Buyer`, `Seller`, `User`), theme keys, toast defaults, and validation messages in feature-scoped files under `src/constants/`.
+- Use `i18next` + `react-i18next` (`src/i18n/`, `src/hooks/useLanguage.ts`) for English and Hindi localization with `Mukta` / `Hind` Devanagari fonts.
+- Use `username` (not `alias`) for standard Login, Sign Up (default `User` role), Forgot Password, and Reset Password (no invitations), with RTK Query (`orders`, `customers`, `transfers`, `counts` cache tags), `react-router-dom` route syncing (`/login`, `/signup`, `/forgot-password`, `/reset-password`), and explicit `credentials: 'same-origin'`.
+- Keep all tables on `DataTable` (`showTools` enabled by default) with Table/Cards view toggle and unified `ExportMenu` dropdown (CSV, Excel `.xls`, direct PDF via `jspdf` + `jspdf-autotable`) exporting only filtered rows.
+- Keep unified **`Ctrl+K` / `Cmd+K` / `Alt+K` Search & Ask AI** inside `CommandPalette.tsx` and use reusable `SearchableSelect` for all entity lookups (no raw ID text inputs).
+- Enforce `curly: ['error', 'all']` in `eslint.config.js` (placed after `prettier`). Use `h-dvh` shell layout and `min-w-0` on flex/grid containers (`Card`, `DataTable`, `SearchableSelect`, `OperationForm`) to prevent overflow.
 - Maintain HTTP security headers in `vite.config.ts` (`server` and `preview`) and referrer/`nosniff` meta tags in `index.html`.
 - Use the themed `<Toaster />` (`success`, `warning`, `error`, `info`), extract `ProblemDetails.errors` field messages cleanly, and validate all auth and workspace forms with `noValidate`, `aria-invalid`, inline errors, warning toasts, and live error clearing on edit.
-- Never stage or push `.agents`, `.cursor`, or `HANDOFF.md`.
+- Never stage or push `.agents`, `.cursor`, `HANDOFF.md`, or `.env.local`.
+
+## PR review scope
+
+When reviewing a pull request or code diff against a PR description:
+
+- **Do not flag out-of-scope features as missing.** If the PR description mentions extra features that are not part of the implemented application in this repository, ignore those feature gaps completely during feature completeness checks.
+- **Review only what is actually implemented** in this codebase.
+- **Still report every other issue thoroughly** across all severity levels — **Critical**, **High**, **Medium**, **Low**, and **Informational** — including correctness bugs, security and privacy issues, React/RTK Query/router defects, responsiveness and overflow bugs, accessibility issues, missing edge-case tests, and Clean Code / refactoring improvements.
 
 ## Required verification for AI-Driven-OMS
 
